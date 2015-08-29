@@ -1,0 +1,167 @@
+/*
+ * File:            VectorIntersectionIteratorTest.java
+ * Authors:         Justin Basilico
+ * Project:         Cognitive Foundry
+ * 
+ * Copyright 2015 Cognitive Foundry. All rights reserved.
+ */
+
+package gov.sandia.cognition.math.matrix;
+
+import gov.sandia.cognition.math.matrix.mtj.Vector3;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+/**
+ * Unit tests for class {@link VectorIntersectionIterator}.
+ * 
+ * @author  Justin Basilico
+ * @since   3.4.2
+ */
+public class VectorIntersectionIteratorTest
+    extends Object
+{
+    
+    /**
+     * Creates a new test.
+     */
+    public VectorIntersectionIteratorTest()
+    {
+        super();
+    }
+
+    /**
+     * Test of hasNext method, of class VectorIntersectionIterator.
+     */
+    @Test
+    public void testHasNext()
+    {
+        System.out.println("hasNext");
+        VectorIntersectionIterator instance =
+            new VectorIntersectionIterator(
+                new Vector3(2.0, 0.0, 4.4), 
+                new Vector3(1.0, 3.3, 0.0));
+        assertTrue(instance.hasNext());
+        instance.next();
+        assertFalse(instance.hasNext());
+        
+        VectorFactory<?> vf = VectorFactory.getDenseDefault();
+        Vector a = vf.createVector(10);
+        Vector b = vf.createVector(10);
+        
+        instance = new VectorIntersectionIterator(a, b);
+        assertFalse(instance.hasNext());
+        
+        vf = VectorFactory.getSparseDefault();
+        a = vf.createVector(10);
+        b = vf.createVector(10);
+        
+        instance = new VectorIntersectionIterator(a, b);
+        assertFalse(instance.hasNext());
+        
+        a.set(1, 3);
+        b.set(1, 3);
+        
+        b.set(2, 5);
+        
+        a.set(5, 6);
+        b.set(5, 6);
+        
+        a.set(8, 4);
+        b.set(7, 4);
+        
+        instance = new VectorIntersectionIterator(a, b);
+        assertTrue(instance.hasNext());
+        instance.next();
+        assertTrue(instance.hasNext());
+        instance.next();
+        assertFalse(instance.hasNext());
+    }
+
+    /**
+     * Test of next method, of class VectorIntersectionIterator.
+     */
+    @Test
+    public void testNext()
+    {
+        System.out.println("next");
+        VectorIntersectionIterator instance = 
+            new VectorIntersectionIterator(
+                new Vector3(2.0, 0.0, 4.4), new Vector3(1.0, 3.3, 5.5));
+        TwoVectorEntry result = null;
+        assertTrue(instance.hasNext());
+        result = instance.next();
+        assertEquals(0, result.getIndex());
+        assertEquals(2.0, result.getFirstValue(), 0.0);
+        assertEquals(1.0, result.getSecondValue(), 0.0);
+        assertTrue(instance.hasNext());
+        result = instance.next();
+        assertEquals(2, result.getIndex());
+        assertEquals(4.4, result.getFirstValue(), 0.0);
+        assertEquals(5.5, result.getSecondValue(), 0.0);
+        assertFalse(instance.hasNext());
+        
+        VectorFactory<?> vf = VectorFactory.getSparseDefault();
+        Vector a = vf.createVector(10);
+        Vector b = vf.createVector(10);
+        
+        a.set(1, 3);
+        b.set(1, 3);
+        
+        b.set(2, 5);
+        
+        a.set(5, 6);
+        b.set(5, 7);
+        
+        a.set(8, 4);
+        b.set(7, 4);
+        instance = new VectorIntersectionIterator(a, b);
+        assertTrue(instance.hasNext());
+        result = instance.next();
+        assertEquals(1, result.getIndex());
+        assertEquals(3.0, result.getFirstValue(), 0.0);
+        assertEquals(3.0, result.getSecondValue(), 0.0);
+        assertTrue(instance.hasNext());
+
+        result = instance.next();
+        assertEquals(5, result.getIndex());
+        assertEquals(6.0, result.getFirstValue(), 0.0);
+        assertEquals(7.0, result.getSecondValue(), 0.0);
+        assertFalse(instance.hasNext());
+    }
+
+    /**
+     * Test of remove method, of class VectorIntersectionIterator.
+     */
+    @Test
+    public void testRemove()
+    {
+        VectorFactory<?> vf = VectorFactory.getSparseDefault();
+        Vector a = vf.createVector(10);
+        Vector b = vf.createVector(10);
+        
+        a.set(1, 3);
+        b.set(1, 3);
+        
+        b.set(2, 5);
+        
+        a.set(5, 6);
+        b.set(5, 7);
+        
+        a.set(8, 4);
+        b.set(7, 4);
+        VectorIntersectionIterator instance = new VectorIntersectionIterator(a, b);
+        instance.next();
+        instance.remove();
+        assertEquals(0.0, a.get(1), 0.0);
+        assertEquals(0.0, b.get(1), 0.0);
+        instance.next();
+        instance.remove();
+        assertEquals(0.0, a.get(5), 0.0);
+        assertEquals(0.0, b.get(5), 0.0);
+        assertEquals(4.0, a.get(8), 0.0);
+        assertEquals(4.0, b.get(7), 0.0);
+        assertFalse(instance.hasNext());
+    }
+    
+}

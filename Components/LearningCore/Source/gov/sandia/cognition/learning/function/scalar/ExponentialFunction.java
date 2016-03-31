@@ -19,6 +19,8 @@ import gov.sandia.cognition.math.AbstractDifferentiableUnivariateScalarFunction;
 public class ExponentialFunction
     extends AbstractDifferentiableUnivariateScalarFunction
 {
+    /** An instance of this class. */
+    public static final ExponentialFunction INSTANCE = new ExponentialFunction();
     
     /**
      * Creates a new {@link ExponentialFunction}.

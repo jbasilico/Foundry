@@ -13,10 +13,13 @@ import gov.sandia.cognition.collection.CollectionUtil;
 import gov.sandia.cognition.learning.algorithm.AbstractAnytimeSupervisedBatchLearner;
 import gov.sandia.cognition.learning.data.DatasetUtil;
 import gov.sandia.cognition.learning.data.InputOutputPair;
+import gov.sandia.cognition.learning.function.loss.RegressionLossFunction;
+import gov.sandia.cognition.learning.function.loss.SquaredErrorLoss;
 import gov.sandia.cognition.math.DifferentiableUnivariateScalarFunction;
 import gov.sandia.cognition.math.matrix.Matrix;
 import gov.sandia.cognition.math.matrix.Vector;
 import gov.sandia.cognition.math.matrix.VectorFactory;
+import gov.sandia.cognition.util.ArgumentChecker;
 import gov.sandia.cognition.util.DefaultNamedValue;
 import gov.sandia.cognition.util.NamedValue;
 import gov.sandia.cognition.util.Randomized;
@@ -44,6 +47,9 @@ public class TensorFactorizationMachineStochasticGradient
      */
     public static final double DEFAULT_LEARNING_RATE = 0.001;
     
+    /** The default loss function is squared error. */
+    public static final RegressionLossFunction DEFAULT_LOSS_FUNCTION = SquaredErrorLoss.getInstance();
+    
     /** True if the linear weight term is enabled. */
     protected boolean weightsEnabled;
 
@@ -68,6 +74,9 @@ public class TensorFactorizationMachineStochasticGradient
     /** The standard deviation for initializing the factors. Cannot be negative.
      */
     protected double[] seedScalePerWay;
+    
+    /** The loss function to optimize. */
+    protected RegressionLossFunction lossFunction;
     
     /** Activation function for output. Null means it is linear. */
     protected DifferentiableUnivariateScalarFunction activationFunction;
@@ -119,6 +128,7 @@ public class TensorFactorizationMachineStochasticGradient
         this.regularizationPerWay = regularizationPerWay;
         this.learningRate = learningRate;
         this.seedScalePerWay = seedScalePerWay;
+        this.lossFunction = DEFAULT_LOSS_FUNCTION;
         this.random = random;
     }
     
@@ -227,8 +237,9 @@ public class TensorFactorizationMachineStochasticGradient
         final double prediction = this.result.activationFunction == null
             ? rawOutput 
             : this.result.activationFunction.evaluate(rawOutput);
-        final double error = prediction - label;
-        double multiplier = error;
+        
+        final double loss = this.lossFunction.evaluate(prediction, label);
+        double multiplier = this.lossFunction.differentiate(prediction, label);
 
         if (this.activationFunction != null)
         {
@@ -246,7 +257,7 @@ public class TensorFactorizationMachineStochasticGradient
         this.result.incrementParameterVector(delta);
         
         this.totalChange += delta.norm1();
-        this.totalError += error * error;
+        this.totalError += loss;
     }
 
     @Override
@@ -368,6 +379,29 @@ public class TensorFactorizationMachineStochasticGradient
         this.activationFunction = activationFunction;
     }
     
+    /**
+     * Gets the loss function to optimize.
+     * 
+     * @return 
+     *      The loss function.
+     */
+    public RegressionLossFunction getLossFunction()
+    {
+        return this.lossFunction;
+    }
+
+    /**
+     * Gets the loss function to optimize.
+     * 
+     * @param   lossFunction 
+     *      The loss function. Cannot be null.
+     */
+    public void setLossFunction(
+        final RegressionLossFunction lossFunction)
+    {
+        ArgumentChecker.assertIsNotNull("lossFunction", lossFunction);
+        this.lossFunction = lossFunction;
+    }
 
     @Override
     public Random getRandom()

@@ -15,6 +15,8 @@ import gov.sandia.cognition.annotation.PublicationType;
 import gov.sandia.cognition.collection.CollectionUtil;
 import gov.sandia.cognition.learning.data.DatasetUtil;
 import gov.sandia.cognition.learning.data.InputOutputPair;
+import gov.sandia.cognition.learning.function.loss.RegressionLossFunction;
+import gov.sandia.cognition.learning.function.loss.SquaredErrorLoss;
 import gov.sandia.cognition.math.MutableDouble;
 import gov.sandia.cognition.math.matrix.Matrix;
 import gov.sandia.cognition.math.matrix.Vector;
@@ -54,13 +56,18 @@ public class FactorizationMachineStochasticGradient
     extends AbstractFactorizationMachineLearner
     implements MeasurablePerformanceAlgorithm
 {
-// TODO: Support a version that does binary categorization.
-    
+
     /** The default learning rate is {@value}. */
     public static final double DEFAULT_LEARNING_RATE = 0.001;
     
+    /** The default loss function is squared error. */
+    public static final RegressionLossFunction DEFAULT_LOSS_FUNCTION = SquaredErrorLoss.getInstance();
+    
     /** The learning rate for the algorithm. Must be positive. */
     protected double learningRate;
+    
+    /** The loss function to optimize. */
+    protected RegressionLossFunction lossFunction;
     
     /** The input data represented as a list for fast access. */
     protected transient ArrayList<? extends InputOutputPair<? extends Vector, Double>> dataList;
@@ -125,6 +132,7 @@ public class FactorizationMachineStochasticGradient
             factorRegularization, seedScale, maxIterations, random);
         
         this.setLearningRate(learningRate);
+        this.setLossFunction(DEFAULT_LOSS_FUNCTION);
     }
     
     @Override
@@ -177,17 +185,18 @@ public class FactorizationMachineStochasticGradient
             ? rawOutput 
             : this.result.activationFunction.evaluate(rawOutput);
         
-// TODO: Make the objective more pluggable. Its a bit odd for cases like a 
-// logistic loss to then use a squared error objective.
-        final double error = prediction - label;
+        final double loss = this.lossFunction.evaluate(prediction, label);
+        final double lossDerivative = this.lossFunction.differentiate(
+            prediction, label);
         final double multiplier;
         if (this.activationFunction == null)
         {
-            multiplier = error;
+            multiplier = lossDerivative;
         }
         else
         {
-            multiplier = error * this.activationFunction.differentiate(rawOutput);
+            multiplier = lossDerivative
+                * this.activationFunction.differentiate(rawOutput);
         }
         
         // Compute the step size for this example.
@@ -256,7 +265,7 @@ public class FactorizationMachineStochasticGradient
             }
         }
         
-        this.totalError += error * error;
+        this.totalError += loss;
     }
 
     @Override
@@ -324,7 +333,7 @@ public class FactorizationMachineStochasticGradient
      */
     public double getObjective()
     {
-        return 0.5 * this.getTotalError() / this.weightSum
+        return this.getTotalError() / this.weightSum
             + 0.5 * this.getRegularizationPenalty();
     }
 
@@ -357,6 +366,30 @@ public class FactorizationMachineStochasticGradient
     {
         ArgumentChecker.assertIsPositive("learningRate", learningRate);
         this.learningRate = learningRate;
+    }
+
+    /**
+     * Gets the loss function to optimize.
+     * 
+     * @return 
+     *      The loss function.
+     */
+    public RegressionLossFunction getLossFunction()
+    {
+        return this.lossFunction;
+    }
+
+    /**
+     * Gets the loss function to optimize.
+     * 
+     * @param   lossFunction 
+     *      The loss function. Cannot be null.
+     */
+    public void setLossFunction(
+        final RegressionLossFunction lossFunction)
+    {
+        ArgumentChecker.assertIsNotNull("lossFunction", lossFunction);
+        this.lossFunction = lossFunction;
     }
     
 }

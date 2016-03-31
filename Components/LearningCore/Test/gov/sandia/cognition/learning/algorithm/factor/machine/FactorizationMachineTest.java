@@ -579,4 +579,23 @@ public class FactorizationMachineTest
         assertSame(activationFunction, instance.getActivationFunction());
     }
     
+    
+    @Test
+    public void testExample()
+    {
+        FactorizationMachine instance = new FactorizationMachine();
+        instance.setBias(3.0);
+        instance.setWeights(VectorFactory.getDenseDefault().copyValues(
+            0.1, 1.2, -0.3));
+        instance.setFactors(MatrixFactory.getDenseDefault().copyArray(
+            new double[][] {
+                {1.0, 2.2, -3.0 },
+                {3.0, 3.4, 4.7 }
+            }));
+        Vector x = VectorFactory.getDenseDefault().copyValues(1.0, 2.9, -3.0);
+
+        System.out.println("Example: ");
+        System.out.println(instance.evaluateAsDouble(x));
+    }
+    
 }

@@ -180,12 +180,14 @@ public class FactorizationMachineStochasticGradientOnlineNegatives
     {
     	updateGeneric(example);
     	// WARNING: note example needs countryIndex for this to work properly
-    	final List<InputOutputPair<? extends Vector, Double>> missingSamples =
-        		this.catalogSensitiveMissingSampleGenerator.getMissingSamplesPerUser(example);                
-        for (final InputOutputPair<? extends Vector, Double> missingExample : missingSamples)
-        {
-        	updateGeneric(missingExample);
-        }
+    	if(catalogSensitiveMissingSampleGenerator.getMissingSampleSize() > 0) {
+	    	final List<InputOutputPair<? extends Vector, Double>> missingSamples =
+	        		this.catalogSensitiveMissingSampleGenerator.getMissingSamplesPerUser(example);                
+	        for (final InputOutputPair<? extends Vector, Double> missingExample : missingSamples)
+	        {
+	        	updateGeneric(missingExample);
+	        }
+    	}
     }
     
     /**

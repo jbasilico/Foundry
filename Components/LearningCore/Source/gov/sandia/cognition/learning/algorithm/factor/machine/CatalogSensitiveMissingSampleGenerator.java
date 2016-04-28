@@ -25,8 +25,8 @@ public class CatalogSensitiveMissingSampleGenerator {
 
     /** number of missing samples */
     protected int missingSampleSize;
-    
-    /** the random generator */
+       
+	/** the random generator */
     protected Random random;
 
     /** allow collisions when sampling missing items */
@@ -64,6 +64,7 @@ public class CatalogSensitiveMissingSampleGenerator {
         this.setItemIndexerSize(itemIndexerSize);
         this.setHistoryOffset(historyOffset);
         this.setCountryIndexerSize(countryIndexerSize);
+        this.setCountryOffset(countryOffset);
     }
     
     /**
@@ -132,10 +133,10 @@ public class CatalogSensitiveMissingSampleGenerator {
         		countryIndex = i - this.countryOffset; 
         	}
         }
-        final List<Integer> catalog = countryCatalogMap.get(positiveVector.get(countryIndex));
-        final Set<Integer> selectedIndices = new LinkedHashSet<>();
-
-        final Set<Integer> positiveIndices = new LinkedHashSet<>();
+    	final List<Integer> catalog = countryCatalogMap.get(countryIndex);
+    	//System.out.println(this.countryOffset + "," + this.countryIndexerSize + "," + countryIndex + "," + catalog.size());
+        
+    	final Set<Integer> positiveIndices = new LinkedHashSet<>();
         for(int i = this.itemOffset; i < this.itemOffset + this.itemIndexerSize; i++) {
         	int itemIndex = i - this.itemOffset;
         	if(positiveVector.getElement(i)>0) {
@@ -148,7 +149,9 @@ public class CatalogSensitiveMissingSampleGenerator {
         		positiveIndices.add(itemIndex); 
         	}
         }
-        
+
+        final Set<Integer> selectedIndices = new LinkedHashSet<>();
+
         // TODO - the following does not guarantee we will get the requested number of samples
         // It'd be better to move the for to a while to always return the right number of samples
         // But we'd need a reliable (and fast) way of checking that there is at least one negative
@@ -192,6 +195,34 @@ public class CatalogSensitiveMissingSampleGenerator {
         }
         return missingSamples;
     }
+
+    public Random getRandom() {
+		return random;
+	}
+
+	public void setRandom(Random random) {
+		this.random = random;
+	}
+
+	public boolean isAllowCollisions() {
+		return allowCollisions;
+	}
+
+	public void setAllowCollisions(boolean allowCollisions) {
+		this.allowCollisions = allowCollisions;
+	}
+
+	public double getMissingValue() {
+		return missingValue;
+	}
+
+	public double getMissingSampleWeight() {
+		return missingSampleWeight;
+	}
+
+	public int getMissingSampleSize() {
+		return missingSampleSize;
+	}
 
 	public int getHistoryOffset() {
 		return historyOffset;

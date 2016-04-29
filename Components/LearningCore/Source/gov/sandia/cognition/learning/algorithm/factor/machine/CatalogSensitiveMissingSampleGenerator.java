@@ -4,6 +4,7 @@ import gov.sandia.cognition.learning.data.DefaultInputOutputPair;
 import gov.sandia.cognition.learning.data.InputOutputPair;
 import gov.sandia.cognition.math.matrix.Matrix;
 import gov.sandia.cognition.math.matrix.Vector;
+import gov.sandia.cognition.util.ArgumentChecker;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -59,6 +60,7 @@ public class CatalogSensitiveMissingSampleGenerator {
         this.setMissingSampleSize(missingSampleSize);
         this.random = random;
         
+        this.setAllowCollisions(allowCollisions);
         this.setCountryCatalogMap(countryCatalogMap);
         this.setItemOffset(itemOffset);
         this.setItemIndexerSize(itemIndexerSize);
@@ -125,7 +127,7 @@ public class CatalogSensitiveMissingSampleGenerator {
     public List<InputOutputPair<? extends Vector, Double>> getMissingSamplesPerUser(  
     		InputOutputPair<? extends Vector, Double> positiveExample)
     {
-    	int itemCount = this.missingSampleSize;
+    	int itemCount = this.itemIndexerSize;
     	Vector positiveVector = positiveExample.getFirst();
     	int countryIndex = 0;
     	for(int i = this.countryOffset; i < this.countryOffset + this.countryIndexerSize; i++) {
@@ -158,7 +160,7 @@ public class CatalogSensitiveMissingSampleGenerator {
         // to sample.
 
         // Repeat more than missingSampleSize times in order to account for the cases where samples are rejected
-        for (int i = 0; i < (this.missingSampleSize * 2); i++)
+        for (int i = 0; i < (this.missingSampleSize * 4); i++)
         {
             final int itemSubIndex = random.nextInt(catalog.size());
             final int itemIndex = catalog.get(itemSubIndex);
@@ -229,6 +231,7 @@ public class CatalogSensitiveMissingSampleGenerator {
 	}
 
 	public void setHistoryOffset(int historyOffset) {
+		ArgumentChecker.assertIsNonNegative("historyOffset", historyOffset);				
 		this.historyOffset = historyOffset;
 	}
     
@@ -237,6 +240,7 @@ public class CatalogSensitiveMissingSampleGenerator {
 	}
 
 	public void setItemOffset(int itemOffset) {
+		ArgumentChecker.assertIsNonNegative("itemOffset", itemOffset);		
 		this.itemOffset = itemOffset;
 	}
 
@@ -245,6 +249,7 @@ public class CatalogSensitiveMissingSampleGenerator {
 	}
 
 	public void setItemIndexerSize(int itemIndexerSize) {
+		ArgumentChecker.assertIsPositive("itemIndexerSize", itemIndexerSize);		
 		this.itemIndexerSize = itemIndexerSize;
 	}
 
@@ -261,6 +266,7 @@ public class CatalogSensitiveMissingSampleGenerator {
 	}
 
 	public void setCountryOffset(int countryOffset) {
+		ArgumentChecker.assertIsNonNegative("countryOffset", countryOffset);
 		this.countryOffset = countryOffset;
 	}
 
@@ -269,6 +275,7 @@ public class CatalogSensitiveMissingSampleGenerator {
 	}
 
 	public void setCountryIndexerSize(int countryIndexerSize) {
+		ArgumentChecker.assertIsPositive("countryIndexerSize", countryIndexerSize);
 		this.countryIndexerSize = countryIndexerSize;
 	}
 

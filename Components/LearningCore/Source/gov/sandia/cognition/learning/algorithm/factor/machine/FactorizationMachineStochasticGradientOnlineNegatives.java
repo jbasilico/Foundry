@@ -182,7 +182,8 @@ public class FactorizationMachineStochasticGradientOnlineNegatives
     	// WARNING: note example needs countryIndex for this to work properly
     	if(catalogSensitiveMissingSampleGenerator.getMissingSampleSize() > 0) {
 	    	final List<InputOutputPair<? extends Vector, Double>> missingSamples =
-	        		this.catalogSensitiveMissingSampleGenerator.getMissingSamplesPerUser(example);                
+	        		this.catalogSensitiveMissingSampleGenerator.getMissingSamplesPerUser(example); 
+	    	System.out.println("Negatives size: " +missingSamples.size() );
 	        for (final InputOutputPair<? extends Vector, Double> missingExample : missingSamples)
 	        {
 	        	updateGeneric(missingExample);

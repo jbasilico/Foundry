@@ -134,7 +134,7 @@ public class CatalogSensitiveMissingSampleGeneratorTest
         double missingSampleWeight = 1.0;
         int missingSampleSize = 1;
         boolean allowCollisions = false;
-        Map<Integer, List<Integer>> countryCatalogMap = new HashMap<Integer, List<Integer>>(1);
+        Map<Integer, List<Integer>> countryCatalogMap = new HashMap<Integer, List<Integer>>(2);
         int itemIndexerSize = 4;
         int itemOffset = itemIndexerSize;
         int historyOffset = 0;

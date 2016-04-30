@@ -4,6 +4,7 @@ import gov.sandia.cognition.learning.data.DefaultInputOutputPair;
 import gov.sandia.cognition.learning.data.InputOutputPair;
 import gov.sandia.cognition.math.matrix.Matrix;
 import gov.sandia.cognition.math.matrix.Vector;
+import gov.sandia.cognition.math.matrix.VectorFactory;
 import gov.sandia.cognition.util.ArgumentChecker;
 
 import java.util.ArrayList;
@@ -160,7 +161,7 @@ public class CatalogSensitiveMissingSampleGenerator {
         // to sample.
 
         // Repeat more than missingSampleSize times in order to account for the cases where samples are rejected
-        for (int i = 0; i < (this.missingSampleSize * 4); i++)
+        for (int i = 0; i < (this.missingSampleSize * 2); i++)
         {
             final int itemSubIndex = random.nextInt(catalog.size());
             final int itemIndex = catalog.get(itemSubIndex);
@@ -186,10 +187,19 @@ public class CatalogSensitiveMissingSampleGenerator {
         for (int itemIndex: selectedIndices) {
             final double weightForThisSample; // TODO: use this
             weightForThisSample = weightPerMissingSample;
-            Vector tmp = positiveExample.getFirst();
-            for(int i = this.itemOffset; i < this.itemOffset + this.itemIndexerSize; i++) {
-            	tmp.set(i, 0.0);
+            Vector tmp = VectorFactory.getSparseDefault().createVector(positiveExample.getFirst().getDimensionality());
+            //clone positive for everything other than itemIndex
+            int positiveIndex = -1;
+            for(int i = 0; i < positiveExample.getFirst().getDimensionality(); i++) {
+            	if(positiveExample.getFirst().get(i) > 0) {
+            		if(i < this.itemOffset || i>= this.itemOffset + this.itemIndexerSize) {
+            			tmp.set(i, 1.0);
+            		} else {
+            			positiveIndex = i - this.itemOffset;
+            		}
+            	}
             }
+            //System.out.println("positiveIndex, negativeIndex" + positiveIndex + "," + itemIndex);
             tmp.set(this.itemOffset + itemIndex, 1.0); // turn on negative
             InputOutputPair<? extends Vector, Double> negativeExample = DefaultInputOutputPair.create(tmp, this.missingValue);
             missingSamples.add(negativeExample);

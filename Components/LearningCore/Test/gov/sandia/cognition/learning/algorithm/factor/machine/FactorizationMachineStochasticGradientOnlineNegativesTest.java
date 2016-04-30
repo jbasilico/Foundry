@@ -227,16 +227,25 @@ public class FactorizationMachineStochasticGradientOnlineNegativesTest
     	double missingValue = 0.0;
         double missingSampleWeight = 1.0;
         boolean allowCollisions = false;
-        Map<Integer, List<Integer>> countryCatalogMap = new HashMap<Integer, List<Integer>>(1);
-        int itemOffset = 2;
-        int itemIndexerSize = 2;
+        Map<Integer, List<Integer>> countryCatalogMap = new HashMap<Integer, List<Integer>>(2);
+        int itemIndexerSize = 10;
+        int itemOffset = itemIndexerSize;
         int historyOffset = 0;
-        int countryIndexerSize = 1;
-        int countryOffset = 2*2;
+        int countryIndexerSize = 2;
+        int countryOffset = 2*itemIndexerSize;
+        
         List<Integer> a = new ArrayList<Integer>();
-        a.add(0);
-        a.add(1);
+        for(int i=0; i<itemIndexerSize; i++) {
+        	a.add(i);
+        }
         countryCatalogMap.put(0, a);
+        
+        List<Integer> b = new ArrayList<Integer>();
+        for(int i=0; i<itemIndexerSize-1; i++) {
+        	b.add(i);
+        }
+        countryCatalogMap.put(1, b);
+        
         CatalogSensitiveMissingSampleGenerator instance = new CatalogSensitiveMissingSampleGenerator(
                 missingValue,
                 missingSampleWeight,
@@ -251,6 +260,119 @@ public class FactorizationMachineStochasticGradientOnlineNegativesTest
                 countryOffset);
         return instance;
     }
+    
+    
+    /**
+     * Test of step method, of class FactorizationMachineStochasticGradientOnlineNegatives.
+     * Use online negatives
+     */
+    @Test
+    public void testLearnOnlineNegatives()
+    {
+        System.out.println("learn");
+        int missingSampleSize = 2;
+        CatalogSensitiveMissingSampleGenerator samplerInstance = getCatalogSensitiveMissingSampleGeneratorInstance(missingSampleSize);
+        
+        int n = 20;
+        int d = samplerInstance.getCountryIndexerSize() + samplerInstance.getItemIndexerSize()*2;
+        int k = 1;
+        FactorizationMachine actual = new FactorizationMachine(d, k);
+        actual.setBias(10.0 + 10*this.random.nextGaussian());
+        actual.setWeights(VectorFactory.getDenseDefault().createUniformRandom(d,
+            -1.0, 1.0, this.random));
+        actual.setFactors(MatrixFactory.getDenseDefault().createUniformRandom(k,
+            d, -1.0, 1.0, this.random));
+        
+        int trainSize = n;
+        int testSize = n;
+        int totalSize = trainSize + testSize;
+        List<InputOutputPair<Vector, Double>> trainData = new ArrayList<InputOutputPair<Vector, Double>>();
+        final List<InputOutputPair<Vector, Double>> testData = new ArrayList<InputOutputPair<Vector, Double>>();
+        
+        int itemIndex = 0;
+        int countryIndex = 0;
+        int positiveHistoryItemIndex = 1;
+        for (int i = 0; i < totalSize; i++)
+        {
+        	Vector input = VectorFactory.getSparseDefault().createVector(d);
+            input.set(samplerInstance.getHistoryOffset() + positiveHistoryItemIndex, 1.0);
+            input.set(samplerInstance.getItemOffset() + itemIndex,1.0);
+            itemIndex ++;
+            itemIndex %= samplerInstance.getItemIndexerSize();
+            input.set(samplerInstance.getCountryOffset() + countryIndex,1.0);
+            countryIndex ++;
+            countryIndex = countryIndex % samplerInstance.getCountryIndexerSize();
+            
+            Double label = actual.evaluateAsDouble(input);
+            if((label <= 0.0 || itemIndex == positiveHistoryItemIndex) && i < trainSize)
+            	continue; // add only training positives since negatives are added online
+            final DefaultInputOutputPair<Vector, Double> example =
+                DefaultInputOutputPair.create(input, label);
+            if (i < trainSize)
+            {
+                trainData.add(example);
+            }
+            else
+            {
+                testData.add(example);
+            }
+        }
+        
+        FactorizationMachineStochasticGradientOnlineNegatives instance =
+                this.createInstance();
+        instance.setBiasEnabled(true);
+        instance.setWeightsEnabled(true);
+        instance.setFactorCount(k);
+        instance.setSeedScale(0.1);
+        instance.setBiasRegularization(0.0);
+        instance.setWeightRegularization(0.01);
+        instance.setFactorRegularization(0.1);
+        instance.setLearningRate(0.005);
+        instance.setMaxIterations(10);
+        instance.setRandom(random);
+        instance.setActivationFunction(new ClipFunction(
+            Math.min(DatasetUtil.findMinOutput(trainData), DatasetUtil.findMinOutput(testData)),
+            Math.max(DatasetUtil.findMaxOutput(trainData), DatasetUtil.findMaxOutput(testData))));
+        instance.setCatalogSensitiveMissingSampleGenerator(samplerInstance);
+        
+        instance.addIterativeAlgorithmListener(new AbstractIterativeAlgorithmListener()
+        {
+
+            @Override
+            public void stepEnded(IterativeAlgorithm algorithm)
+            {
+                final FactorizationMachineStochasticGradientOnlineNegatives a = (FactorizationMachineStochasticGradientOnlineNegatives) algorithm;
+                MeanSquaredErrorEvaluator<Vector> performance =
+                    new MeanSquaredErrorEvaluator<Vector>();
+                System.out.println("Iteration " + a.getIteration() 
+                    + " RMSE: Train: " + NUMBER_FORMAT.format(Math.sqrt(performance.evaluatePerformance(a.getResult(), a.getData())))
+                    + " Validation: " + NUMBER_FORMAT.format(Math.sqrt(performance.evaluatePerformance(a.getResult(), testData)))
+                    + " Objective: " + NUMBER_FORMAT.format(a.getObjective())
+                    + " Change: " + NUMBER_FORMAT.format(a.getTotalChange())
+                    + " Error: " + NUMBER_FORMAT.format(Math.sqrt(a.getTotalError() / a.getData().size()))
+                    + " Regularization: " + NUMBER_FORMAT.format(a.getRegularizationPenalty()));
+            }
+            
+        });
+        
+// TODO: Figure out why this doesn't work sometimes with real factors. Is it just learning rate?
+        FactorizationMachine result = instance.learn(trainData);
+        assertEquals(d, result.getInputDimensionality());
+        assertEquals(k, result.getFactorCount());
+        
+        System.out.println(actual.getBias());
+        System.out.println(actual.getWeights());
+        System.out.println(actual.getFactors());
+        System.out.println(result.getBias());
+        System.out.println(result.getWeights());
+        System.out.println(result.getFactors());
+        
+        MeanSquaredErrorEvaluator<Vector> performance =
+            new MeanSquaredErrorEvaluator<Vector>();
+        System.out.println("RMSE: " + Math.sqrt(performance.evaluatePerformance(result, testData)));
+        assertTrue(Math.sqrt(performance.evaluatePerformance(result, testData)) < 1.15);
+    }
+    
     /**
      * Test of step method, of class FactorizationMachineStochasticGradientOnlineNegatives.
      * Don't use online negatives

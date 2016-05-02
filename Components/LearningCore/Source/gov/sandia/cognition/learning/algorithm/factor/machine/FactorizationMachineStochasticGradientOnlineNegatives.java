@@ -61,7 +61,9 @@ public class FactorizationMachineStochasticGradientOnlineNegatives
     
 	private CatalogSensitiveMissingSampleGenerator catalogSensitiveMissingSampleGenerator;
 	private int count = 0;
-    private boolean debugFlag = false;
+	private int missingCount = 0;
+	private int stepCount = 100000;
+    private boolean debugFlag = true;
     
     public CatalogSensitiveMissingSampleGenerator getCatalogSensitiveMissingSampleGenerator() {
 		return catalogSensitiveMissingSampleGenerator;
@@ -180,7 +182,7 @@ public class FactorizationMachineStochasticGradientOnlineNegatives
     protected void update(
         final InputOutputPair<? extends Vector, Double> example)
     {
-    	if(debugFlag && count % 10000 == 0 && this.catalogSensitiveMissingSampleGenerator.getMissingSampleSize() > 0) {
+    	if(debugFlag && count % stepCount == 0 && this.catalogSensitiveMissingSampleGenerator.getMissingSampleSize() > 0) {
     		System.out.println("Example count: " + count);
     		Vector input = example.getInput();
     		Double output = example.getOutput();
@@ -198,11 +200,11 @@ public class FactorizationMachineStochasticGradientOnlineNegatives
 	    	final List<InputOutputPair<? extends Vector, Double>> missingSamples =
 	        		this.catalogSensitiveMissingSampleGenerator.getMissingSamplesPerUser(example); 
 	    	//System.out.println("Negatives size: " +missingSamples.size() );
-	    	int missingCount = 0;	    	
+	    	missingCount = 0;	    	
 	    	for (final InputOutputPair<? extends Vector, Double> missingExample : missingSamples)
 	        {
 	        	updateGeneric(missingExample);
-	        	if(debugFlag && count % 10000 == 0 && missingCount == 0) {
+	        	if(debugFlag && count % stepCount == 0 && missingCount == 0) {
 		    		System.out.println("Example count: " + count);
 		    		Vector input = missingExample.getInput();
 		    		Double output = missingExample.getOutput();
@@ -385,8 +387,12 @@ public class FactorizationMachineStochasticGradientOnlineNegatives
      */
     public double getObjective()
     {
-        return 0.5 * this.getTotalError() / this.weightSum
+        double objVal = 0.5 * this.getTotalError() / this.weightSum
             + 0.5 * this.getRegularizationPenalty();
+        if(catalogSensitiveMissingSampleGenerator.getMissingSampleSize() > 0 && debugFlag && count % stepCount == 0 && missingCount == 0) {
+        	System.out.println("obj: " + objVal);
+        }
+        return objVal;
     }
 
     @Override

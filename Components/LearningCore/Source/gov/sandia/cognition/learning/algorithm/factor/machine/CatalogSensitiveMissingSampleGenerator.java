@@ -189,7 +189,18 @@ public class CatalogSensitiveMissingSampleGenerator {
             weightForThisSample = weightPerMissingSample;
             Vector tmp = VectorFactory.getSparseDefault().createVector(positiveExample.getFirst().getDimensionality());
             //clone positive for everything other than itemIndex
+            Vector input = positiveExample.getFirst();
+            input.forEachEntry((
+                    final int i,
+                    final double value) ->
+            {
+            	if(i < this.itemOffset || i>= this.itemOffset + this.itemIndexerSize) {
+        			tmp.set(i, value);
+            	} 
+            });
+            /*
             int positiveIndex = -1;
+            
             for(int i = 0; i < positiveExample.getFirst().getDimensionality(); i++) {
             	if(positiveExample.getFirst().get(i) > 0) {
             		if(i < this.itemOffset || i>= this.itemOffset + this.itemIndexerSize) {
@@ -199,6 +210,7 @@ public class CatalogSensitiveMissingSampleGenerator {
             		}
             	}
             }
+            */
             //System.out.println("positiveIndex, negativeIndex" + positiveIndex + "," + itemIndex);
             tmp.set(this.itemOffset + itemIndex, 1.0); // turn on negative
             InputOutputPair<? extends Vector, Double> negativeExample = DefaultInputOutputPair.create(tmp, this.missingValue);

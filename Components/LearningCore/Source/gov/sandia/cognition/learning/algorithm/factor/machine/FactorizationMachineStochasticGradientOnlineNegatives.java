@@ -60,7 +60,9 @@ public class FactorizationMachineStochasticGradientOnlineNegatives
 {
     
 	private CatalogSensitiveMissingSampleGenerator catalogSensitiveMissingSampleGenerator;
-	
+	private int count = 0;
+    private boolean debugFlag = false;
+    
     public CatalogSensitiveMissingSampleGenerator getCatalogSensitiveMissingSampleGenerator() {
 		return catalogSensitiveMissingSampleGenerator;
 	}
@@ -161,8 +163,8 @@ public class FactorizationMachineStochasticGradientOnlineNegatives
 // the order and block SGD?
         for (final InputOutputPair<? extends Vector, Double> example 
             : this.dataList)
-        {
-            this.update(example);
+        {        	
+        	this.update(example);        	           
         }
 // TODO: Stopping conditions.
         return true;
@@ -178,17 +180,44 @@ public class FactorizationMachineStochasticGradientOnlineNegatives
     protected void update(
         final InputOutputPair<? extends Vector, Double> example)
     {
+    	if(debugFlag && count % 10000 == 0 && this.catalogSensitiveMissingSampleGenerator.getMissingSampleSize() > 0) {
+    		System.out.println("Example count: " + count);
+    		Vector input = example.getInput();
+    		Double output = example.getOutput();
+    		Double weight = DatasetUtil.getWeight(example);
+    		input.forEachEntry((
+                    final int index,
+                    final double value) ->
+            {
+            	System.out.println("index, value, weight, output: " + index + "," + value + "," + weight + "," + output);
+            });
+    	}
     	updateGeneric(example);
     	// WARNING: note example needs countryIndex for this to work properly
     	if(catalogSensitiveMissingSampleGenerator.getMissingSampleSize() > 0) {
 	    	final List<InputOutputPair<? extends Vector, Double>> missingSamples =
 	        		this.catalogSensitiveMissingSampleGenerator.getMissingSamplesPerUser(example); 
-	    	System.out.println("Negatives size: " +missingSamples.size() );
-	        for (final InputOutputPair<? extends Vector, Double> missingExample : missingSamples)
+	    	//System.out.println("Negatives size: " +missingSamples.size() );
+	    	int missingCount = 0;	    	
+	    	for (final InputOutputPair<? extends Vector, Double> missingExample : missingSamples)
 	        {
 	        	updateGeneric(missingExample);
-	        }
+	        	if(debugFlag && count % 10000 == 0 && missingCount == 0) {
+		    		System.out.println("Example count: " + count);
+		    		Vector input = missingExample.getInput();
+		    		Double output = missingExample.getOutput();
+		    		Double weight = DatasetUtil.getWeight(missingExample);
+		    		input.forEachEntry((
+		                    final int index,
+		                    final double value) ->
+		            {
+		            	System.out.println("index, value, weight, output: " + index + "," + value + "," + weight + "," + output);
+		            });
+		    	}
+	        	missingCount ++;
+	        }	        
     	}
+    	count++; 
     }
     
     /**

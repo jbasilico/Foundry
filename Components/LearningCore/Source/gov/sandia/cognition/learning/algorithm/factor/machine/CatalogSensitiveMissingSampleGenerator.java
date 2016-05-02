@@ -193,7 +193,7 @@ public class CatalogSensitiveMissingSampleGenerator {
             for(int i = 0; i < positiveExample.getFirst().getDimensionality(); i++) {
             	if(positiveExample.getFirst().get(i) > 0) {
             		if(i < this.itemOffset || i>= this.itemOffset + this.itemIndexerSize) {
-            			tmp.set(i, 1.0);
+            			tmp.set(i, positiveExample.getFirst().get(i)); // copy values for everything other than items
             		} else {
             			positiveIndex = i - this.itemOffset;
             		}

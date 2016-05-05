@@ -136,42 +136,9 @@ public class FactorizationMachineStochasticGradientOnlineNegatives
     {
         super(factorCount, learningRate, biasRegularization, weightRegularization,
             factorRegularization, seedScale, maxIterations, random);
-        this.catalogSensitiveMissingSampleGenerator = catalogSensitiveMissingSampleGenerator;
-    }    
-    
-    @Override
-    protected boolean initializeAlgorithm()
-    {
-        if (!super.initializeAlgorithm())
-        {
-            return false;
-        }
-
-        this.dataList = CollectionUtil.asArrayList(this.data);
-        this.weightSum = DatasetUtil.sumWeights(this.dataList);
-        this.totalError = 0.0;
-        this.totalChange = 0.0;
-        
-        return true;
+        this.setCatalogSensitiveMissingSampleGenerator(catalogSensitiveMissingSampleGenerator);
     }
-
-    @Override
-    protected boolean step()
-    {
-        this.totalError = 0.0;
-        this.totalChange = 0.0;
         
-// TODO: Should there be a more general SGD harness that does permutation of
-// the order and block SGD?
-        for (final InputOutputPair<? extends Vector, Double> example 
-            : this.dataList)
-        {        	
-        	this.update(example);        	           
-        }
-// TODO: Stopping conditions.
-        return true;
-    }
-    
     /**
      * Performs a single update of step of the stochastic gradient descent
      * by updating according to the given positive example.
@@ -321,63 +288,7 @@ public class FactorizationMachineStochasticGradientOnlineNegatives
         
         this.totalError += error * error;
     }
-
-    @Override
-    protected void cleanupAlgorithm()
-    {
-        this.dataList = null;
-    }
-
-    /**
-     * Gets the total change from the current iteration.
-     * 
-     * @return 
-     *      The total change in the parameters of the factorization machine.
-     */
-    public double getTotalChange()
-    {
-        return this.totalChange;
-    }
     
-    /**
-     * Gets the total squared error from the current iteration.
-     * 
-     * @return 
-     *      The total squared error.
-     */
-    public double getTotalError()
-    {
-        return this.totalError;
-    }
-    
-    /**
-     * Gets the regularization penalty term for the current result. It
-     * computes the squared 2-norm of the parameters of the factorization
-     * machine, each multiplied with their appropriate regularization weight.
-     * 
-     * @return 
-     *      The regularization penalty term for the objective.
-     */
-    public double getRegularizationPenalty()
-    {
-        final double bias = this.result.getBias();
-        double penalty = this.biasRegularization * bias * bias;
-        
-        if (this.result.hasWeights())
-        {
-            penalty += this.weightRegularization 
-                * this.result.getWeights().norm2Squared();
-        }
-        
-        if (this.result.hasFactors())
-        {
-            penalty += this.factorRegularization 
-                * this.result.getFactors().normFrobeniusSquared();
-        }
-        
-        return penalty;
-    }
-
     /**
      * Gets the total objective, which is the mean squared error plus the 
      * regularization terms.
@@ -394,36 +305,5 @@ public class FactorizationMachineStochasticGradientOnlineNegatives
         }
         return objVal;
     }
-
-    @Override
-    public NamedValue<? extends Number> getPerformance()
-    {
-        return DefaultNamedValue.create("objective", this.getObjective());
-    }
-    
-    /**
-     * Gets the learning rate. It governs the step size of the algorithm.
-     * 
-     * @return 
-     *      The learning rate. Must be positive.
-     */
-    public double getLearningRate()
-    {
-        return this.learningRate;
-    }
-
-    /**
-     * 
-     * Gets the learning rate. It governs the step size of the algorithm.
-     * 
-     * @param learningRate 
-     *      The learning rate. Must be positive.
-     */
-    public void setLearningRate(
-        final double learningRate)
-    {
-        ArgumentChecker.assertIsPositive("learningRate", learningRate);
-        this.learningRate = learningRate;
-    }
-    
+       
 }

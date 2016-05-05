@@ -98,8 +98,7 @@ public class ParallelFactorizationMachineStochasticGradientOnlineNegatives
         final ThreadPoolExecutor threadPool)
     {
         super(factorCount, learningRate, biasRegularization, weightRegularization,
-            factorRegularization, seedScale, maxIterations, random);
-        
+            factorRegularization, seedScale, maxIterations, random, catalogSensitiveMissingSampleGenerator);
         this.setThreadPool(threadPool);
     }
     

@@ -42,7 +42,7 @@ public class CatalogSensitiveMissingSampleGeneratorTest
     extends Object
 {
     protected final NumberFormat NUMBER_FORMAT = new DecimalFormat("0.0000");
-    protected Random random = new Random(47474747);
+    protected Random random = new Random(474747);
     
     /**
      * Creates a new test.

@@ -42,6 +42,13 @@ public class CatalogSensitiveMissingSampleGenerator {
 	private int countryIndexerSize;
 	private int countryOffset;	
 	
+	private int itemAudioOffset;	
+	private int itemTextOffset;	
+	private int languageIndexerSize;
+	
+	private Map<Integer, Set<Integer>> itemAudioMap;
+	private Map<Integer, Set<Integer>> itemTextMap;
+	
     public CatalogSensitiveMissingSampleGenerator(
                     final double missingValue,
                     final double missingSampleWeight,
@@ -53,13 +60,38 @@ public class CatalogSensitiveMissingSampleGenerator {
                     final int itemIndexerSize,
                     final int historyOffset,
                     final int countryIndexerSize,
-                    final int countryOffset)
+                    final int countryOffset
+                    )
     {
+    	this(missingValue, missingSampleWeight, missingSampleSize, random, allowCollisions, 
+    			countryCatalogMap, itemOffset, itemIndexerSize, historyOffset, countryIndexerSize, countryOffset,
+    			0,0,0,null,null);
+    }	
+    
+	public CatalogSensitiveMissingSampleGenerator(
+            final double missingValue,
+            final double missingSampleWeight,
+            final int missingSampleSize,
+            final Random random,
+            final boolean allowCollisions,
+            final Map<Integer, List<Integer>> countryCatalogMap,
+            final int itemOffset,
+            final int itemIndexerSize,
+            final int historyOffset,
+            final int countryIndexerSize,
+            final int countryOffset,
+            final int itemAudioOffset,
+            final int itemTextOffset,
+            final int languageIndexerSize,
+            final Map<Integer, Set<Integer>> itemAudioMap,
+            final Map<Integer, Set<Integer>> itemTextMap
+            )
+	{	
     	super();
         this.setMissingValue(missingValue);
         this.setMissingSampleWeight(missingSampleWeight);
         this.setMissingSampleSize(missingSampleSize);
-        this.random = random;
+        this.setRandom(random);
         
         this.setAllowCollisions(allowCollisions);
         this.setCountryCatalogMap(countryCatalogMap);
@@ -68,6 +100,11 @@ public class CatalogSensitiveMissingSampleGenerator {
         this.setHistoryOffset(historyOffset);
         this.setCountryIndexerSize(countryIndexerSize);
         this.setCountryOffset(countryOffset);
+        this.setItemAudioOffset(itemAudioOffset);
+        this.setItemTextOffset(itemTextOffset);
+        this.setLanguageIndexerSize(languageIndexerSize);
+        this.setItemAudioMap(itemAudioMap);
+        this.setItemTextMap(itemTextMap);
     }
     
     /**
@@ -125,6 +162,8 @@ public class CatalogSensitiveMissingSampleGenerator {
  // TODO: Improvements can be done to avoid wasted computation due to rejections.
     //      For example, a copy of the catalog object can be first created. From it, all titles the user played
     //      and titles that are already sampled can be removed.
+    //NOTE FM vector is composed from following 8 subvectors with the last 4 subvectors being optional
+    //itemHistorySubVector,itemSubVector,countrySubVector,day(size 1 subVector),audioHistorySubVector,textHistorySubVector,itemAudioSubVector,itemTextSubVector
     public List<InputOutputPair<? extends Vector, Double>> getMissingSamplesPerUser(  
     		InputOutputPair<? extends Vector, Double> positiveExample)
     {
@@ -190,32 +229,54 @@ public class CatalogSensitiveMissingSampleGenerator {
             Vector tmp = VectorFactory.getSparseDefault().createVector(positiveExample.getFirst().getDimensionality());
             //clone positive for everything other than itemIndex
             Vector input = positiveExample.getFirst();
-            input.forEachEntry((
-                    final int i,
-                    final double value) ->
-            {
-            	if(i < this.itemOffset || i>= this.itemOffset + this.itemIndexerSize) {
-        			tmp.set(i, value);
-            	} 
-            });
-            /*
-            int positiveIndex = -1;
-            
-            for(int i = 0; i < positiveExample.getFirst().getDimensionality(); i++) {
-            	if(positiveExample.getFirst().get(i) > 0) {
-            		if(i < this.itemOffset || i>= this.itemOffset + this.itemIndexerSize) {
-            			tmp.set(i, positiveExample.getFirst().get(i)); // copy values for everything other than items
-            		} else {
-            			positiveIndex = i - this.itemOffset;
-            		}
-            	}
+            if(this.getItemAudioMap() == null || this.getItemTextMap()==null) {
+	            input.forEachEntry((
+	                    final int i,
+	                    final double value) ->
+	            {
+	            	if(i < this.itemOffset || i >= this.itemOffset + this.itemIndexerSize) {
+	        			tmp.set(i, value);
+	            	} 
+	            });
+	            tmp.set(this.itemOffset + itemIndex, 1.0); // turn on negative item
+	            
+            } else {
+            	input.forEachEntry((
+	                    final int i,
+	                    final double value) ->
+	            {
+	            	if(i < this.itemOffset || (i>= this.itemOffset + this.itemIndexerSize && i < this.itemAudioOffset)) {
+	        			tmp.set(i, value);
+	            	} 
+	            });
+            	tmp.set(this.itemOffset + itemIndex, 1.0); // turn on negative item
+            	// set the audio for the negative item
+            	final Set<Integer> itemAudio = this.itemAudioMap.get(itemIndex);
+            	itemAudio.forEach((i) ->
+            		{
+            			double audioNormalizer = 1.0;
+                    	if(itemAudio.size() > 0) {
+                    		audioNormalizer = 1.0 / (double)itemAudio.size();
+                    	}                    	
+            			tmp.set(this.itemAudioOffset + i, audioNormalizer);
+            		});
+            	// set the text for the negative item
+            	final Set<Integer> itemText = this.itemTextMap.get(itemIndex);
+            	itemText.forEach((i) ->
+            		{
+            			double textNormalizer = 1.0;
+                    	if(itemText.size() > 0) {
+                    		textNormalizer = 1.0 / (double)itemText.size();
+                    	}                    	
+            			tmp.set(this.itemTextOffset + i, textNormalizer);
+            		});
             }
-            */
+            
             //System.out.println("positiveIndex, negativeIndex" + positiveIndex + "," + itemIndex);
-            tmp.set(this.itemOffset + itemIndex, 1.0); // turn on negative
+                        
             InputOutputPair<? extends Vector, Double> negativeExample = DefaultInputOutputPair.create(tmp, this.missingValue);
             missingSamples.add(negativeExample);
-            		//new InputOutputPair<? extends Vector, Double>(userIndex, itemIndex, this.missingValue, weightForThisSample));
+            //new InputOutputPair<? extends Vector, Double>(userIndex, itemIndex, this.missingValue, weightForThisSample));
         }
         return missingSamples;
     }
@@ -299,6 +360,46 @@ public class CatalogSensitiveMissingSampleGenerator {
 	public void setCountryIndexerSize(int countryIndexerSize) {
 		ArgumentChecker.assertIsPositive("countryIndexerSize", countryIndexerSize);
 		this.countryIndexerSize = countryIndexerSize;
+	}
+
+	public int getItemAudioOffset() {
+		return itemAudioOffset;
+	}
+
+	public void setItemAudioOffset(int itemAudioOffset) {
+		this.itemAudioOffset = itemAudioOffset;
+	}
+
+	public int getItemTextOffset() {
+		return itemTextOffset;
+	}
+
+	public void setItemTextOffset(int itemTextOffset) {
+		this.itemTextOffset = itemTextOffset;
+	}
+
+	public int getLanguageIndexerSize() {
+		return languageIndexerSize;
+	}
+
+	public void setLanguageIndexerSize(int languageIndexerSize) {
+		this.languageIndexerSize = languageIndexerSize;
+	}
+
+	public Map<Integer, Set<Integer>> getItemAudioMap() {
+		return itemAudioMap;
+	}
+
+	public Map<Integer, Set<Integer>> getItemTextMap() {
+		return itemTextMap;
+	}
+
+	public void setItemAudioMap(Map<Integer, Set<Integer>> itemAudioMap) {
+		this.itemAudioMap = itemAudioMap;
+	}
+
+	public void setItemTextMap(Map<Integer, Set<Integer>> itemTextMap) {
+		this.itemTextMap = itemTextMap;
 	}
 
 }

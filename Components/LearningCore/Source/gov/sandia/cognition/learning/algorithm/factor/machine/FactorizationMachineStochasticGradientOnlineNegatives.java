@@ -62,7 +62,7 @@ public class FactorizationMachineStochasticGradientOnlineNegatives
 	private CatalogSensitiveMissingSampleGenerator catalogSensitiveMissingSampleGenerator;
 	private int count = 0;
 	private int missingCount = 0;
-	private int stepCount = 100000;
+	private int stepCount = 1000000;
     private boolean debugFlag = true;
     
     public CatalogSensitiveMissingSampleGenerator getCatalogSensitiveMissingSampleGenerator() {

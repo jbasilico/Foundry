@@ -3,68 +3,78 @@
  * Authors:         Justin Basilico
  * Project:         Cognitive Foundry
  * 
- * Copyright 2016 Cognitive Foundry. All rights reserved.
+ * Copyright 2017 Cognitive Foundry. All rights reserved.
  */
 
 package gov.sandia.cognition.learning.function.vector;
 
-import gov.sandia.cognition.learning.function.scalar.ExponentialFunction;
-import gov.sandia.cognition.math.matrix.DifferentiableVectorFunction;
-import gov.sandia.cognition.math.matrix.Matrix;
 import gov.sandia.cognition.math.matrix.Vector;
-import gov.sandia.cognition.math.matrix.VectorUtil;
+import gov.sandia.cognition.math.matrix.VectorFunction;
 import gov.sandia.cognition.util.AbstractCloneableSerializable;
 
 /**
- * Implements the softmax function. Also known as the normalized exponential.
- * It is defined as taking an input vector x and producing a vector of the
- * same dimensionality y such that y_i = e^x_i / sum_j=1^n e^x_j. This is
- * often used to do multiclass classification. It can be seen as a
- * generalization of the logistic regression (sigmoid) to multiple classes.
+ * Implements a softmax function for the given input vector. The softmax for
+ * the i-th element of vector x of dimensionality d is defined as:
+ *   f(x_i) = e^x_i / \sum_{j=1}^{d} e^x_j.
+ * This will make it so that each element in the output vector is positive and
+ * sums to 1. This can be seen as the multiclass extension of the logistic
+ * function for binary classification.
  * 
  * @author  Justin Basilico
- * @since   3.4.3
+ * @since   3.4.4
  */
 public class SoftmaxFunction
     extends AbstractCloneableSerializable
-    implements DifferentiableVectorFunction
+    implements VectorFunction
 {
-    
     /**
      * Creates a new {@link SoftmaxFunction}.
      */
-    public SoftmaxFunction()
+    public SoftmaxFunction()    
     {
         super();
     }
-
+    
     @Override
     public Vector evaluate(
         final Vector input)
     {
-        final Vector output = input.transform(ExponentialFunction.INSTANCE);
-        VectorUtil.divideBySumEquals(output);
-        return output;
+        return softmax(input);
     }
     
-    @Override
-    public Matrix differentiate(
+    /**
+     * Evaluates the softmax function on the given input and returns a new 
+     * vector of the same dimensionality as the input with the softmax function
+     * output in it.
+     * 
+     * @param   input
+     *      The input vector.
+     * @return 
+     *      The output of the softmax.
+     */
+    public static Vector softmax(
         final Vector input)
     {
-        final int d = input.getDimensionality();
-        final Vector y = this.evaluate(input);
-        
-        // First we compute the off-diaognal elements.
-        final Matrix result = y.outerProduct(y);
-        result.negativeEquals();
-        
-        // Now we re-compute the diagonal.
-        for (int i = 0; i < d; i++)
-        {
-            final double yI = y.get(i);
-            result.set(i, i, yI * (1.0 - yI));
-        }
-        
+        final Vector result = input.clone();
+        softmaxEquals(result);
         return result;
     }
+    
+    /**
+     * Evaluates the softmax function on the given input vector in-place. That 
+     * is, the vector is mutated and output values are written into the elements
+     * of that vector.
+     * 
+     * @param input 
+     *      The vector of inputs for the softmax. The output is written into
+     *      the vector as a result of this function.
+     */
+    public static void softmaxEquals(
+        final Vector input)
+    {
+        final double max = input.getMaxValue();
+        input.transformEquals((x) -> Math.exp(x - max));
+        input.scaleEquals(1.0 / input.sum());
+    }
+
 }

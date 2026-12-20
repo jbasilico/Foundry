@@ -388,6 +388,29 @@ public class KDTreeTest
     }
 
     /**
+     * The search ball touches the split plane at a point in the far subtree,
+     * even though the root is outside the ball.
+     */
+    public void testFindNearestWithinRadiusAcrossSplit()
+    {
+        final KDTree<Vector, Integer, DefaultPair<Vector, Integer>> tree =
+            new KDTree<>();
+        final VectorFactory<?> factory = VectorFactory.getDefault();
+        tree.add(new DefaultPair<>(factory.copyValues(0, 10), 0));
+
+        // Equal x coordinates go left, while the query goes right.
+        final DefaultPair<Vector, Integer> neighbor =
+            new DefaultPair<>(factory.copyValues(0, 0), 1);
+        tree.add(neighbor);
+        final Vector query = factory.copyValues(1, 0);
+        final Collection<DefaultPair<Vector, Integer>> result =
+            tree.findNearestWithinRadius(query, 1.0,
+                EuclideanDistanceMetric.INSTANCE);
+        assertEquals(1, result.size());
+        assertSame(neighbor, CollectionUtil.getFirst(result));
+    }
+
+    /**
      * findNearestWithinRadius
      */
     public void testFindNearestWithinRadius()

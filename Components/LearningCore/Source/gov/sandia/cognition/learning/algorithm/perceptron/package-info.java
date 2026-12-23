@@ -14,7 +14,8 @@
  */
 
 /**
- * Provides the Perceptron algorithm and some of its variations.
+ * Provides the Perceptron algorithm, some of its variations and other online
+ * learners for linear categorizers.
  *
  * @author  Justin Basilico
  * @since   2.0

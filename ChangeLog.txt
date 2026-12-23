@@ -20,6 +20,7 @@ Changes since last release:
     * Added VectorIntersectionIterator and VectorUtil.nextNonZeroOrNull.
     * Fixed MutableInteger and MutableLong scaledPlusEquals and scaledMinusEquals not matching scaledPlus and scaledMinus.
   * Learning:
+    * Added SoftConfidenceWeighted (SCW-I and SCW-II) online learners.
     * Added DatasetUtil.transformInputs, transformOutputs, transformInputsAndOutputs and weighted versions.
     * Added DatasetUtil.createTargetEstimatePairs for model predictions.
     * DiscreteSamplingUtil now throws IllegalArgumentException for empty proportions or ones without a positive sum.

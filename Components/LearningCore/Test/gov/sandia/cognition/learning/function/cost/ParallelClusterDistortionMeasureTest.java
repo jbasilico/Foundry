@@ -18,6 +18,7 @@ import gov.sandia.cognition.learning.algorithm.clustering.cluster.CentroidCluste
 import gov.sandia.cognition.learning.algorithm.clustering.divergence.CentroidClusterDivergenceFunction;
 import gov.sandia.cognition.learning.function.distance.EuclideanDistanceMetric;
 import gov.sandia.cognition.math.matrix.Vector;
+import java.util.Collections;
 
 /**
  * JUnit tests for class ParallelClusterDistortionMeasureTest
@@ -48,6 +49,21 @@ public class ParallelClusterDistortionMeasureTest
         return instance;
     }
 
-    
-    
+    /** The primitive entry point must use the configured executor too. */
+    public void testEvaluateAsDouble()
+    {
+        final ParallelClusterDistortionMeasure<Vector, CentroidCluster<Vector>>
+            instance = this.createInstance();
+        try
+        {
+            final CentroidCluster<Vector> cluster = this.createRandomCluster();
+            assertEquals(instance.evaluate(cluster), instance.evaluateAsDouble(
+                Collections.singletonList(cluster)), 0.0);
+            assertEquals(1L, instance.getThreadPool().getTaskCount());
+        }
+        finally
+        {
+            instance.getThreadPool().shutdown();
+        }
+    }
 }

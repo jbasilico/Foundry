@@ -92,7 +92,10 @@ public class ClusterDistortionMeasureTest
         ClusterDistortionMeasure<?,?> clone = instance.clone();
         assertNotSame( instance, clone );
         
-        assertSame( instance.getCostParameters(), clone.getCostParameters() );
+        // AbstractCostFunction clones the centroid divergence.
+        assertNotNull( clone.getCostParameters() );
+        assertNotSame( instance.getCostParameters(),
+            clone.getCostParameters() );
 
     }
 

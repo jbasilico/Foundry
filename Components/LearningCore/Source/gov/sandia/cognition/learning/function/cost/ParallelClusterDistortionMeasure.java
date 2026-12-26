@@ -69,7 +69,7 @@ public class ParallelClusterDistortionMeasure<DataType,ClusterType extends Clust
         
     
     @Override
-    public Double evaluate(
+    public double evaluateAsDouble(
         Collection<? extends ClusterType> target )
     {
         

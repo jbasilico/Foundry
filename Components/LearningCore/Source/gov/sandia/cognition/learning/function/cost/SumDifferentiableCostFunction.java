@@ -11,6 +11,7 @@ package gov.sandia.cognition.learning.function.cost;
 import gov.sandia.cognition.collection.CollectionUtil;
 import gov.sandia.cognition.math.RingAccumulator;
 import gov.sandia.cognition.math.matrix.Vector;
+import gov.sandia.cognition.util.ObjectUtil;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,7 +19,7 @@ import java.util.List;
  * Implements a sum of differentiable cost functions. Given a list of cost
  * functions f_1, f_2, ..., f_n, it calculates
  * 
- *     F(x) = sum_{i=1}%{n} f_n(x)
+ *     F(x) = sum_{i=1}^{n} f_i(x)
  * 
  * @param   <EvaluatedType>
  *      The evaluator type to compute cost for.
@@ -43,7 +44,7 @@ public class SumDifferentiableCostFunction<EvaluatedType, CostParametersType, Co
      */
     public SumDifferentiableCostFunction()
     {
-        this(new ArrayList<>());
+        this.costFunctions = new ArrayList<>();
     }
     
     /**
@@ -59,7 +60,7 @@ public class SumDifferentiableCostFunction<EvaluatedType, CostParametersType, Co
         final CostFunctionType first,
         final CostFunctionType second)
     {
-        this(CollectionUtil.createArrayList(first, second));
+        this.costFunctions = CollectionUtil.createArrayList(first, second);
     }
     
     /**
@@ -75,6 +76,27 @@ public class SumDifferentiableCostFunction<EvaluatedType, CostParametersType, Co
         super();
         
         this.setCostFunctions(new ArrayList<>(costFunctions));
+    }
+
+    /**
+     * Copies the list and clones each term when supported. Terms without a
+     * clone method remain shared, including their cost parameters.
+     *
+     * @return A copy of this sum.
+     * @since 4.1.0
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    public SumDifferentiableCostFunction<EvaluatedType, CostParametersType,
+        CostFunctionType> clone()
+    {
+        final SumDifferentiableCostFunction<EvaluatedType, CostParametersType,
+            CostFunctionType> result =
+                (SumDifferentiableCostFunction<EvaluatedType,
+                    CostParametersType, CostFunctionType>) super.clone();
+        result.setCostFunctions(
+            ObjectUtil.cloneSmartElementsAsArrayList(this.costFunctions));
+        return result;
     }
 
     @Override
@@ -126,7 +148,8 @@ public class SumDifferentiableCostFunction<EvaluatedType, CostParametersType, Co
     }
 
     /**
-     * Gets the cost functions in the sum.
+     * Gets the live list of terms. After adding terms directly, call
+     * {@link #setCostParameters} to bind them to the current data.
      * 
      * @return 
      *      The cost functions.
@@ -146,6 +169,11 @@ public class SumDifferentiableCostFunction<EvaluatedType, CostParametersType, Co
         final List<CostFunctionType> costFunctions)
     {
         this.costFunctions = costFunctions;
+        if (this.costParameters != null)
+        {
+            // Bind replacement terms to the data already assigned to the sum.
+            this.setCostParameters(this.costParameters);
+        }
     }
 
 }

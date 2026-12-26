@@ -94,7 +94,7 @@ public class StochasticGradientDescent<InputType, OutputType, DataType extends C
      * @param   learningRate
      *      The learning rate (step size). Must be greater than 0.
      * @param   minChange
-     *      The minimum change to keep running the algorithm.
+     *      The minimum total change per pass. Cannot be negative.
      * @param   random 
      *      Random number generator to use.
      */
@@ -121,6 +121,7 @@ public class StochasticGradientDescent<InputType, OutputType, DataType extends C
         if (CollectionUtil.isEmpty(this.data))
         {
             // Can't do SGD with empty data.
+            this.result = null;
             return false;
         }
         
@@ -286,7 +287,7 @@ public class StochasticGradientDescent<InputType, OutputType, DataType extends C
      * Gets the minimum change to allow before stopping.
      * 
      * @return
-     *      The minimum change stopping criteria.
+     *      The minimum total change per pass. Cannot be negative.
      */
     public double getMinChange()
     {
@@ -297,11 +298,12 @@ public class StochasticGradientDescent<InputType, OutputType, DataType extends C
      * Sets the minimum change to allow before stopping.
      * 
      * @param   minChange
-     *      The minimum change stopping criteria.
+     *      The minimum total change per pass. Cannot be negative.
      */
     public void setMinChange(
         final double minChange)
     {
+        ArgumentChecker.assertIsNonNegative("minChange", minChange);
         this.minChange = minChange;
     }
     

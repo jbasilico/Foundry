@@ -26,7 +26,7 @@ import java.util.Random;
  * 
  * \theta_i += -\eta * g_i / \sqrt(\epsilon + ssg_i)
  * 
- * where ssg_i is the sum of the sum of the squared gradients up to step i.
+ * where ssg_i is the sum of the squared gradients up to step i.
  * 
  * @param <InputType>
  *      The type of input for the evaluator to optimize.
@@ -124,7 +124,7 @@ public class AdaptiveGradient<InputType, OutputType, DataType extends Collection
         // Loop over the non-zero elements in the gradient.
         update.transformNonZerosEquals((int index, double gradient) -> 
         {
-            // Compute the updated sum of squared gradiens.
+            // Compute the updated sum of squared gradients.
             final double sumSquaredGradient = 
                 this.sumSquaredGradients.get(index) + gradient * gradient;
             this.sumSquaredGradients.set(index, sumSquaredGradient);
@@ -139,11 +139,30 @@ public class AdaptiveGradient<InputType, OutputType, DataType extends Collection
         return change;
     }
 
+    @Override
+    protected void cleanupAlgorithm()
+    {
+        this.sumSquaredGradients = null;
+        super.cleanupAlgorithm();
+    }
+
+    /**
+     * Gets the value added to each accumulated sum of squared gradients.
+     *
+     * @return The nonnegative smoothing term.
+     * @since 4.1.0
+     */
     public double getSmoothing()
     {
         return this.smoothing;
     }
 
+    /**
+     * Sets the smoothing term inside the square root.
+     *
+     * @param smoothing The smoothing term. Cannot be negative.
+     * @since 4.1.0
+     */
     public void setSmoothing(
         final double smoothing)
     {

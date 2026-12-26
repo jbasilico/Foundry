@@ -61,8 +61,8 @@ public abstract class AbstractCostFunction<EvaluatedType, CostParametersType>
     {
         AbstractCostFunction<EvaluatedType, CostParametersType> clone =
             (AbstractCostFunction<EvaluatedType, CostParametersType>) super.clone();
-        clone.setCostParameters(
-            ObjectUtil.cloneSmart( this.getCostParameters() ) );
+        // Subclass setters may still refer to the original object's terms.
+        clone.costParameters = ObjectUtil.cloneSmart(this.costParameters);
         return clone;
     }
 

@@ -1,6 +1,11 @@
 This file contains the change log for the Cognitive Foundry.
 
 Changes since last release:
+  * Learning:
+    * Added scalar absolute and half squared error losses.
+    * Fixed cloning and parameter propagation in sums of costs.
+    * Restored parallel evaluation of primitive cluster costs.
+    * Fixed SGD stopping checks and cleanup between runs.
 
 Release 3.4.2 (2015-10-30):
   * General:

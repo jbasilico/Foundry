@@ -8,25 +8,23 @@
 
 package gov.sandia.cognition.learning.algorithm.gradient;
 
-import gov.sandia.cognition.algorithm.IterativeAlgorithm;
-import gov.sandia.cognition.algorithm.event.AbstractIterativeAlgorithmListener;
 import gov.sandia.cognition.algorithm.initializer.PrototypeInitializer;
 import gov.sandia.cognition.learning.algorithm.factor.machine.FactorizationMachine;
 import gov.sandia.cognition.learning.data.DefaultInputOutputPair;
 import gov.sandia.cognition.learning.data.InputOutputPair;
 import gov.sandia.cognition.learning.function.cost.DifferentiableCostFunction;
 import gov.sandia.cognition.learning.function.cost.L2RegularizationCostFunction;
-import gov.sandia.cognition.learning.function.cost.MeanSquaredErrorCostFunction;
 import gov.sandia.cognition.learning.function.cost.SumDifferentiableCostFunction;
+import gov.sandia.cognition.learning.function.loss.AbsoluteErrorLoss;
+import gov.sandia.cognition.learning.function.loss.RegressionLossFunction;
+import gov.sandia.cognition.learning.function.loss.SquaredErrorLoss;
 import gov.sandia.cognition.learning.performance.MeanSquaredErrorEvaluator;
 import gov.sandia.cognition.math.RingAccumulator;
-import gov.sandia.cognition.math.matrix.MatrixFactory;
 import gov.sandia.cognition.math.matrix.Vector;
 import gov.sandia.cognition.math.matrix.VectorFactory;
-import java.text.DecimalFormat;
-import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import org.junit.Test;
@@ -40,7 +38,6 @@ import static org.junit.Assert.*;
  */
 public class StochasticGradientDescentTest
 {
-    protected final NumberFormat NUMBER_FORMAT = new DecimalFormat("0.0000");
     protected Random random = new Random(47474747);
     
     /**
@@ -57,12 +54,14 @@ public class StochasticGradientDescentTest
     @Test
     public void testConstructors()
     {
-        MeanSquaredErrorCostFunction costFunction = null;
+        L2RegularizationCostFunction costFunction = null;
         PrototypeInitializer<FactorizationMachine> initializer = null;
         int maxIterations = StochasticGradientDescent.DEFAULT_MAX_ITERATIONS;
         double learningRate = StochasticGradientDescent.DEFAULT_LEARNING_RATE;
         double minChange = StochasticGradientDescent.DEFAULT_MIN_CHANGE;
-        StochasticGradientDescent<Vector, Double, Collection<? extends InputOutputPair<? extends Vector, Double>>, FactorizationMachine> instance = 
+        StochasticGradientDescent<Vector, Double,
+            Collection<? extends InputOutputPair<? extends Vector, Double>>,
+            FactorizationMachine> instance =
             new StochasticGradientDescent<>();
         
         assertSame(costFunction, instance.getCostFunction());
@@ -71,14 +70,15 @@ public class StochasticGradientDescentTest
         assertEquals(learningRate, instance.getLearningRate(), 0.0);
         assertEquals(minChange, instance.getMinChange(), 0.0);
         
-        costFunction = new MeanSquaredErrorCostFunction();
+        costFunction = new L2RegularizationCostFunction();
         initializer = new PrototypeInitializer<>();
-        maxIterations = this.random.nextInt(100);
+        maxIterations = 1 + this.random.nextInt(100);
         learningRate = this.random.nextDouble();
         minChange = this.random.nextDouble();
-        Random random = new Random();
-        instance = new StochasticGradientDescent<Vector, Double, Collection<? extends InputOutputPair<? extends Vector, Double>>, FactorizationMachine>(
-            costFunction, initializer, maxIterations, learningRate, minChange, random);
+
+        instance = new StochasticGradientDescent<>(costFunction, initializer,
+            maxIterations, learningRate, minChange, this.random);
+        assertSame(this.random, instance.getRandom());
         assertSame(costFunction, instance.getCostFunction());
         assertSame(initializer, instance.getInitializer());
         assertEquals(maxIterations, instance.getMaxIterations());
@@ -92,27 +92,49 @@ public class StochasticGradientDescentTest
     @Test
     public void testLearn()
     {
-        fail("The test case is a prototype.");
+        final StochasticGradientDescent<Vector, Double,
+            List<InputOutputPair<Vector, Double>>, FactorizationMachine>
+            learner = new StochasticGradientDescent<>();
+        learner.setRandom(this.random);
+        assertSame(this.random, learner.getRandom());
+        assertNull(learner.getResult());
+        final FactorizationMachine initial = new FactorizationMachine(1, 0);
+        learner.setInitial(initial);
+        learner.setLearningRate(0.5);
+        learner.setMinChange(1.0);
+        learner.setCostFunction(new ScalarCost(SquaredErrorLoss.getInstance()));
+        final List<InputOutputPair<Vector, Double>> data =
+            Collections.singletonList(DefaultInputOutputPair.create(
+                VectorFactory.getDefault().copyValues(0.0), 2.0));
+        final FactorizationMachine model = learner.learn(data);
+        assertSame(model, learner.getResult());
+        assertEquals(1.0, model.getBias(), 0.0);
+        assertEquals(1, learner.getIteration());
+        assertEquals(0.0, initial.getBias(), 0.0);
+        learner.setCostFunction(
+            new ScalarCost(AbsoluteErrorLoss.getInstance()));
+        assertEquals(0.5, learner.learn(data).getBias(), 0.0);
+        assertNull(learner.learn(Collections.emptyList()));
+        assertNull(learner.getResult());
     }
     
     @Test
     public void testLearnFM()
     {
-int n = 400;
+        int n = 400;
         int d = 5;
         int k = 0;
         FactorizationMachine actual = new FactorizationMachine(d, k);
         actual.setBias(this.random.nextGaussian() * 10.0);
         actual.setWeights(VectorFactory.getDenseDefault().createUniformRandom(d,
             -1.0, 1.0, this.random));
-        actual.setFactors(MatrixFactory.getDenseDefault().createUniformRandom(k,
-            d, -1.0, 1.0, this.random));
-        
         int trainSize = n;
         int testSize = n;
         int totalSize = trainSize + testSize;
-        List<InputOutputPair<Vector, Double>> trainData = new ArrayList<InputOutputPair<Vector, Double>>();
-        final List<InputOutputPair<Vector, Double>> testData = new ArrayList<InputOutputPair<Vector, Double>>();
+        final List<InputOutputPair<Vector, Double>> trainData =
+            new ArrayList<>(trainSize);
+        final List<InputOutputPair<Vector, Double>> testData =
+            new ArrayList<>(testSize);
         
         for (int i = 0; i < totalSize; i++)
         {
@@ -132,172 +154,114 @@ int n = 400;
         
         
         FactorizationMachine initial = new FactorizationMachine(d, k);
-        StochasticGradientDescent<Vector, Double, Collection<? extends InputOutputPair<? extends Vector, Double>>, FactorizationMachine> instance =
+        StochasticGradientDescent<Vector, Double,
+            Collection<? extends InputOutputPair<? extends Vector, Double>>,
+            FactorizationMachine> instance =
             new StochasticGradientDescent<>();
         
-// TODO: This is just a temporary hack. Maybe try something that doesn't need a custom one.
-        SumDifferentiableCostFunction<FactorizationMachine, Collection<? extends InputOutputPair<? extends Vector, Double>>, DifferentiableCostFunction<? super FactorizationMachine, ? super Collection<? extends InputOutputPair<? extends Vector, Double>>>>
-            costFunction = new SumDifferentiableCostFunction<>();
-        
-        costFunction.getCostFunctions().add(new L2RegularizationCostFunction(0.01));
-        costFunction.getCostFunctions().add(new DifferentiableCostFunction<FactorizationMachine, Collection<? extends InputOutputPair<? extends Vector, Double>>>()
-        {
-            Collection<? extends InputOutputPair<? extends Vector, Double>> costParameters;
-            
-            @Override
-            public double computeCost(
-                final FactorizationMachine function)
-            {
-                double cost = 0.0;
-                for (InputOutputPair<? extends Vector, Double> example : this.costParameters)
-                {
-                    double predicted = function.evaluate(example.getInput());
-                    final double difference = example.getOutput() - predicted;
-                    cost += difference * difference;
-                }
-                return cost / this.costParameters.size();
-            }
-
-            @Override
-            public Vector computeParameterGradient(
-                final FactorizationMachine function)
-            {
-                final RingAccumulator<Vector> accumulator = new RingAccumulator<>();
-                
-                for (InputOutputPair<? extends Vector, Double> example : this.costParameters)
-                {
-                    final Vector input = example.getInput();
-                    final double label = example.getOutput();
-                    final double prediction = function.evaluateAsDouble(input);
-                    final double error = prediction - label;
-                    accumulator.accumulate(function.computeParameterGradient(
-                        input).scale(2.0 * error));
-                }
-                
-                return accumulator.getMean();
-            }
-
-            @Override
-            public void setCostParameters(
-                Collection<? extends InputOutputPair<? extends Vector, Double>> costParameters)
-            {
-                this.costParameters = costParameters;            }
-
-            @Override
-            public Collection<? extends InputOutputPair<? extends Vector, Double>> getCostParameters()
-            {
-                return this.costParameters;
-            }
-        });
-        instance.setCostFunction(costFunction);
+        // Half squared error halves both the loss and its gradient.
+        // Halve the penalty and double the step to preserve the same update.
+        instance.setCostFunction(new SumDifferentiableCostFunction<>(
+            new L2RegularizationCostFunction(0.005),
+            new ScalarCost(SquaredErrorLoss.getInstance())));
         instance.setInitial(initial);
-        instance.setLearningRate(0.005 / n);
+        instance.setLearningRate(0.01 / n);
         instance.setMaxIterations(1000);
         instance.setRandom(random);
         
-//        instance.addIterativeAlgorithmListener(new IterationMeasurablePerformanceReporter());
-        instance.addIterativeAlgorithmListener(new AbstractIterativeAlgorithmListener()
-        {
-
-            @Override
-            public void stepEnded(IterativeAlgorithm algorithm)
-            {         
-                @SuppressWarnings("unchecked")
-                StochasticGradientDescent<Vector, Double, Collection<? extends InputOutputPair<? extends Vector, Double>>, FactorizationMachine> a = 
-                    (StochasticGradientDescent<Vector, Double, Collection<? extends InputOutputPair<? extends Vector, Double>>, FactorizationMachine>) algorithm;
-                MeanSquaredErrorEvaluator<Vector> performance =
-                    new MeanSquaredErrorEvaluator<Vector>();
-                System.out.println("Iteration " + a.getIteration() 
-                    + " RMSE: Train: " + NUMBER_FORMAT.format(Math.sqrt(performance.evaluatePerformance(a.getResult(), a.getData())))
-                    + " Validation: " + NUMBER_FORMAT.format(Math.sqrt(performance.evaluatePerformance(a.getResult(), testData)))
-//                    + " Objective: " + NUMBER_FORMAT.format(a.getObjective())
-//                    + " Change: " + NUMBER_FORMAT.format(a.getTotalChange())
-//                    + " Error: " + NUMBER_FORMAT.format(Math.sqrt(a.getTotalError() / a.getData().size()))
-//                    + " Regularization: " + NUMBER_FORMAT.format(a.getRegularizationPenalty())
-                );
-            }
-            
-        });
-        
-// TODO: Figure out why this doesn't work sometimes with real factors. Is it just learning rate?
-        FactorizationMachine result = instance.learn(trainData);
+        assertSame(random, instance.getRandom());
+        final FactorizationMachine result = instance.learn(trainData);
         assertEquals(d, result.getInputDimensionality());
         assertEquals(k, result.getFactorCount());
-        
-        System.out.println(actual.getBias());
-        System.out.println(actual.getWeights());
-        System.out.println(actual.getFactors());
-        System.out.println(result.getBias());
-        System.out.println(result.getWeights());
-        System.out.println(result.getFactors());
-        
-        MeanSquaredErrorEvaluator<Vector> performance =
-            new MeanSquaredErrorEvaluator<Vector>();
-        System.out.println("RMSE: " + Math.sqrt(performance.evaluatePerformance(result, testData)));
-        assertTrue(Math.sqrt(performance.evaluatePerformance(result, testData)) < 0.05);
+        final MeanSquaredErrorEvaluator<Vector> performance =
+            new MeanSquaredErrorEvaluator<>();
+        assertTrue(Math.sqrt(performance.evaluatePerformance(
+            result, testData)) < 0.05);
     }
 
-    /**
-     * Test of getResult method, of class StochasticGradientDescent.
-     */
-    @Test
-    public void testGetResult()
+    /** A negative threshold cannot represent a change in norm. */
+    @Test(expected = IllegalArgumentException.class)
+    public void testNegativeMinChange()
     {
-        fail("The test case is a prototype.");
+        new StochasticGradientDescent<>().setMinChange(-1.0);
     }
 
-    /**
-     * Test of getLearningRate method, of class StochasticGradientDescent.
-     */
-    @Test
-    public void testGetLearningRate()
+    /** NaN would silently end learning after one pass. */
+    @Test(expected = IllegalArgumentException.class)
+    public void testNaNMinChange()
     {
-        this.testSetLearningRate();
+        new StochasticGradientDescent<>().setMinChange(Double.NaN);
     }
 
-    /**
-     * Test of setLearningRate method, of class StochasticGradientDescent.
-     */
-    @Test
-    public void testSetLearningRate()
+    /** A zero learning rate cannot update the parameters. */
+    @Test(expected = IllegalArgumentException.class)
+    public void testZeroLearningRate()
     {
-        fail("The test case is a prototype.");
+        new StochasticGradientDescent<>().setLearningRate(0.0);
     }
 
-    /**
-     * Test of getMinChange method, of class StochasticGradientDescent.
-     */
-    @Test
-    public void testGetMinChange()
+    /** Adapts scalar loss to the collection contract for this test. */
+    private static class ScalarCost
+        implements DifferentiableCostFunction<
+            ParameterGradientEvaluator<Vector, Double, Vector>,
+            Collection<? extends InputOutputPair<? extends Vector, Double>>>
     {
-        this.testSetMinChange();
-    }
+        /** Loss applied independently to each prediction. */
+        private final RegressionLossFunction loss;
 
-    /**
-     * Test of setMinChange method, of class StochasticGradientDescent.
-     */
-    @Test
-    public void testSetMinChange()
-    {
-        fail("The test case is a prototype.");
-    }
+        /** Examples supplied by the learner. */
+        private Collection<? extends InputOutputPair<? extends Vector, Double>>
+            data;
 
-    /**
-     * Test of getRandom method, of class StochasticGradientDescent.
-     */
-    @Test
-    public void testGetRandom()
-    {
-        this.testSetRandom();
-    }
+        /** Creates a cost using the given scalar loss. */
+        ScalarCost(
+            final RegressionLossFunction loss)
+        {
+            this.loss = loss;
+        }
 
-    /**
-     * Test of setRandom method, of class StochasticGradientDescent.
-     */
-    @Test
-    public void testSetRandom()
-    {
-        fail("The test case is a prototype.");
+        @Override
+        public double computeCost(
+            final ParameterGradientEvaluator<Vector, Double, Vector> model)
+        {
+            double sum = 0.0;
+            for (InputOutputPair<? extends Vector, Double> pair : this.data)
+            {
+                sum += this.loss.evaluate(model.evaluate(pair.getInput()),
+                    pair.getOutput());
+            }
+            return sum / this.data.size();
+        }
+
+        @Override
+        public Vector computeParameterGradient(
+            final ParameterGradientEvaluator<Vector, Double, Vector> model)
+        {
+            final RingAccumulator<Vector> sum = new RingAccumulator<>();
+            for (InputOutputPair<? extends Vector, Double> pair : this.data)
+            {
+                final Vector input = pair.getInput();
+                final double derivative = this.loss.differentiate(
+                    model.evaluate(input), pair.getOutput());
+                sum.accumulate(model.computeParameterGradient(input)
+                    .scale(derivative));
+            }
+            return sum.getMean();
+        }
+
+        @Override
+        public void setCostParameters(
+            final Collection<? extends InputOutputPair<? extends Vector,
+                Double>> data)
+        {
+            this.data = data;
+        }
+
+        @Override
+        public Collection<? extends InputOutputPair<? extends Vector, Double>>
+            getCostParameters()
+        {
+            return this.data;
+        }
     }
-    
 }

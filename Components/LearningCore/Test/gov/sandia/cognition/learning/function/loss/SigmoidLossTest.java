@@ -13,7 +13,7 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 /**
- * Unit tests for class {@link SigmodLoss}.
+ * Unit tests for class {@link SigmoidLoss}.
  * 
  * @author  Justin Basilico
  * @since   3.4.3
@@ -55,7 +55,6 @@ public class SigmoidLossTest
         assertEquals(1.0, instance.evaluate(100.0, -1.0), 1e-5);
         assertEquals(1.0, instance.evaluate(-100.0, +1.0), 1e-5);
         assertEquals(0.0, instance.evaluate(-100.0, -1.0), 1e-5);
-        fail("The test case is a prototype.");
     }
 
     /**
@@ -65,21 +64,18 @@ public class SigmoidLossTest
     public void testDifferentiate_double_double()
     {
         SigmoidLoss instance = new SigmoidLoss();
-        assertEquals(0.5, instance.differentiate(0.0, +1.0), 0.0);
-        assertEquals(0.5, instance.differentiate(0.0, -1.0), 0.0);
-        assertEquals(0.0, instance.differentiate(100.0, +1.0), 1e-5);
-        assertEquals(1.0, instance.differentiate(100.0, -1.0), 1e-5);
-        assertEquals(1.0, instance.differentiate(-100.0, +1.0), 1e-5);
-        assertEquals(0.0, instance.differentiate(-100.0, -1.0), 1e-5);
-        
+        assertEquals(-0.25, instance.differentiate(0.0, +1.0), 0.0);
+        assertEquals(0.25, instance.differentiate(0.0, -1.0), 0.0);
+        assertTrue(instance.evaluate(40.0, true) > 0.0);
+        assertTrue(instance.differentiate(-40.0, true) < 0.0);
+
         for (int i = 0; i < 100; i++)
         {
             LossTestUtil.checkPredictionGradient(instance, 
                 this.random.nextGaussian(), this.random.nextGaussian(), 
-                1e-4, 1e-10);
+                1e-5, 1e-9);
         }
 
-        fail("The test case is a prototype.");
     }
 
     /**
@@ -95,7 +91,6 @@ public class SigmoidLossTest
         assertEquals(1.0, instance.evaluate(100.0, false), 1e-5);
         assertEquals(1.0, instance.evaluate(-100.0, true), 1e-5);
         assertEquals(0.0, instance.evaluate(-100.0, false), 1e-5);
-        fail("The test case is a prototype.");
     }
 
     /**
@@ -109,9 +104,8 @@ public class SigmoidLossTest
         {
             LossTestUtil.checkPredictionGradient(instance, 
                 this.random.nextGaussian(), this.random.nextBoolean(), 
-                1e-4, 1e-10);
+                1e-5, 1e-9);
         }
-        fail("The test case is a prototype.");
     }
     
 }

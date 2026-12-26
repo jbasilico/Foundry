@@ -26,7 +26,9 @@ import java.util.Random;
 
 
 /**
- * @TODO Document this
+ * Samples factorization machine parameters using a Markov chain.
+ * The result averages parameter values across iterations. For interaction
+ * terms this can differ from averaging the individual predictions.
  * 
  * @author  Justin Basilico
  * @since   3.4.1
@@ -186,10 +188,6 @@ public class FactorizationMachineMarkovChainMonteCarlo
         final double alpha = this.sampleGamma(
             0.5 * (alpha0 + this.dataSize), 
             0.5 * (errors.norm2Squared() + beta0));
-System.out.println("Errors: " + errors.norm2Squared());
-System.out.println("alpha sampler: " + 
-(            0.5 * (alpha0 + this.dataSize)) + " " +
-            (0.5 * (errors.norm2Squared() + beta0)));
         this.alpha = alpha;
         
         // Sample the priors and regularizations.
@@ -364,6 +362,12 @@ System.out.println("alpha sampler: " +
     @Override
     public FactorizationMachine getResult()
     {
+        if (this.cumulative == null || this.iteration == 0)
+        {
+            // The chain has not produced a sample yet.
+            return null;
+        }
+
         // The result is the average element from the chain.
         return new FactorizationMachine(
             this.cumulative.getBias() / this.iteration,

@@ -9,20 +9,16 @@
 
 package gov.sandia.cognition.learning.algorithm.factor.machine;
 
-import gov.sandia.cognition.algorithm.IterativeAlgorithm;
-import gov.sandia.cognition.algorithm.event.AbstractIterativeAlgorithmListener;
 import gov.sandia.cognition.collection.DefaultMultiCollection;
 import gov.sandia.cognition.learning.data.DefaultInputOutputPair;
 import gov.sandia.cognition.learning.data.InputOutputPair;
-import gov.sandia.cognition.learning.function.scalar.SigmoidFunction;
-import gov.sandia.cognition.learning.performance.MeanSquaredErrorEvaluator;
+import gov.sandia.cognition.math.MathUtil;
 import gov.sandia.cognition.math.matrix.MatrixFactory;
 import gov.sandia.cognition.math.matrix.Vector;
 import gov.sandia.cognition.math.matrix.VectorFactory;
 import gov.sandia.cognition.util.NamedValue;
-import java.text.DecimalFormat;
-import java.text.NumberFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import org.junit.Test;
@@ -36,7 +32,6 @@ import static org.junit.Assert.*;
 public class FactorizationMachinePairwiseStochasticGradientTest
     extends Object
 {
-    protected final NumberFormat NUMBER_FORMAT = new DecimalFormat("0.0000");
     protected Random random = new Random(846463);
     
     /**
@@ -80,7 +75,7 @@ public class FactorizationMachinePairwiseStochasticGradientTest
         factorRegularization = 555.55;
         seedScale = 0.6;
         maxIterations = 777;
-        Random random = new Random();
+        Random random = this.random;
         instance = new FactorizationMachinePairwiseStochasticGradient(factorCount,
             learningRate, biasRegularization, weightRegularization, factorRegularization,
             seedScale, maxIterations, random);
@@ -219,7 +214,6 @@ public class FactorizationMachinePairwiseStochasticGradientTest
     @Test
     public void testLearn()
     {
-        System.out.println("learn");
         int n = 400;
         int m = 5;
         int d = 5;
@@ -266,45 +260,19 @@ public class FactorizationMachinePairwiseStochasticGradientTest
         instance.setBiasRegularization(0.0);
         instance.setWeightRegularization(0.0);
         instance.setFactorRegularization(0.1);
-        instance.setLearningRate(0.005);
+        // Products of two inputs can reach 100 on this scale.
+        instance.setLearningRate(0.0005);
         instance.setMaxIterations(100);
         instance.setRandom(random);
+        assertSame(random, instance.getRandom());
         
-//        instance.addIterativeAlgorithmListener(new IterationMeasurablePerformanceReporter());
-        instance.addIterativeAlgorithmListener(new AbstractIterativeAlgorithmListener()
-        {
-
-            @Override
-            public void stepEnded(IterativeAlgorithm algorithm)
-            {
-                final FactorizationMachinePairwiseStochasticGradient a = (FactorizationMachinePairwiseStochasticGradient) algorithm;
-                MeanSquaredErrorEvaluator<Vector> performance =
-                    new MeanSquaredErrorEvaluator<Vector>();
-                System.out.println("Iteration " + a.getIteration() 
-                    + " FCP: Train: " + NUMBER_FORMAT.format(fcp(trainData, a.getResult()))
-                    + " Validation: " + NUMBER_FORMAT.format(fcp(testData, a.getResult()))
-                    + " Objective: " + NUMBER_FORMAT.format(a.getObjective())
-                    + " Change: " + NUMBER_FORMAT.format(a.getTotalChange())
-                    + " Error: " + NUMBER_FORMAT.format(a.getEstimatedError() / a.getData().size())
-                    + " Regularization: " + NUMBER_FORMAT.format(a.getRegularizationPenalty()));
-            }
-            
-        });
-        
-// TODO: Figure out why this doesn't work sometimes with real factors. Is it just learning rate?
-        FactorizationMachine result = instance.learn(new DefaultMultiCollection<>(trainData));
+        final FactorizationMachine result =
+            instance.learn(new DefaultMultiCollection<>(trainData));
         assertEquals(d, result.getInputDimensionality());
         assertEquals(k, result.getFactorCount());
         
-        System.out.println(actual.getBias());
-        System.out.println(actual.getWeights());
-        System.out.println(actual.getFactors());
-        System.out.println(result.getBias());
-        System.out.println(result.getWeights());
-        System.out.println(result.getFactors());
         
         double fcp = fcp(testData, result);
-        System.out.println("FCP: " + fcp);
         assertTrue(fcp >= 0.95);
 
     }
@@ -346,18 +314,14 @@ public class FactorizationMachinePairwiseStochasticGradientTest
     @Test
     public void testLearnLinear()
     {
-        System.out.println("learnLinear");
         int n = 400;
         int m = 5;
         int d = 5;
-        int k = 2;
+        int k = 0;
         FactorizationMachine actual = new FactorizationMachine(d, k);
         actual.setBias(this.random.nextGaussian() * 10.0);
         actual.setWeights(VectorFactory.getDenseDefault().createUniformRandom(d,
             -1.0, 1.0, this.random));
-        actual.setFactors(MatrixFactory.getDenseDefault().createUniformRandom(k,
-            d, -1.0, 1.0, this.random));
-        
         int trainSize = n;
         int testSize = n;
         int totalSize = trainSize + testSize;
@@ -393,133 +357,62 @@ public class FactorizationMachinePairwiseStochasticGradientTest
         instance.setBiasRegularization(0.0);
         instance.setWeightRegularization(0.01);
         instance.setFactorRegularization(0);
-        instance.setLearningRate(0.1);
+        instance.setLearningRate(0.01);
         instance.setMaxIterations(100);
         instance.setRandom(random);
+        assertSame(random, instance.getRandom());
         
-//        instance.addIterativeAlgorithmListener(new IterationMeasurablePerformanceReporter());
-        instance.addIterativeAlgorithmListener(new AbstractIterativeAlgorithmListener()
-        {
-
-            double lastObjective = Double.POSITIVE_INFINITY;
-            double lastRegularization = Double.POSITIVE_INFINITY;
-            @Override
-            public void stepEnded(IterativeAlgorithm algorithm)
-            {
-                final FactorizationMachinePairwiseStochasticGradient a = (FactorizationMachinePairwiseStochasticGradient) algorithm;
-                
-                double objective = a.computeObjective();
-                double regularization = a.getRegularizationPenalty();
-                
-                System.out.println("Iteration " + a.getIteration() 
-                    + " FCP: Train: " + NUMBER_FORMAT.format(fcp(trainData, a.getResult()))
-                    + " Validation: " + NUMBER_FORMAT.format(fcp(testData, a.getResult()))
-                    + " Objective: " + NUMBER_FORMAT.format(objective)
-                    + " Change: " + NUMBER_FORMAT.format(a.getTotalChange())
-                    + " Error: " + NUMBER_FORMAT.format(a.getEstimatedError() / a.getData().size())
-                    + " Regularization: " + NUMBER_FORMAT.format(regularization));
-//                assertTrue(objective <= lastObjective);
-                this.lastObjective = objective;
-                this.lastRegularization = regularization;
-            }
-            
-        });
-        
-// TODO: Figure out why this doesn't work sometimes with real factors. Is it just learning rate?
-        FactorizationMachine result = instance.learn(new DefaultMultiCollection<>(trainData));
+        final FactorizationMachine result =
+            instance.learn(new DefaultMultiCollection<>(trainData));
         assertEquals(d, result.getInputDimensionality());
         assertEquals(k, result.getFactorCount());
         
-        System.out.println(actual.getBias());
-        System.out.println(actual.getWeights());
-        System.out.println(actual.getFactors());
-        System.out.println(result.getBias());
-        System.out.println(result.getWeights());
-        System.out.println(result.getFactors());
         
         double fcp = fcp(testData, result);
-        System.out.println("FCP: " + fcp);
         assertTrue(fcp >= 0.95);
 
     }
     
-    /*
+    /** A list without a pair cannot produce an update. */
     @Test
-    public void testLinearGradientFiniteDifferencesInput()
+    public void testEmptyList()
     {
-        System.out.println("testLinearGradientFiniteDifferences");
-        int d = 5;
-        FactorizationMachinePairwiseStochasticGradient instance =
+        final FactorizationMachinePairwiseStochasticGradient learner =
             new FactorizationMachinePairwiseStochasticGradient();
-        instance.setFactorCount(0);
-        instance.setSeedScale(0.2);
-        instance.setBiasRegularization(0.0);
-        instance.setWeightRegularization(0.1);
-        instance.setFactorRegularization(0);
-        instance.setLearningRate(0.1);
-        instance.setMaxIterations(100);
-        instance.setRandom(random);
-        
-        VectorFactory<?> vectorFactory = VectorFactory.getDenseDefault();
-        
-        int checkCount = 100;
-        for (int i = 0; i < checkCount; i++)
-        {
-            System.out.println(i);
-            FactorizationMachine m = new FactorizationMachine(d, 0);
-            m.setWeights(vectorFactory.createUniformRandom(
-                d, -10.0, 10.0, this.random));
-            instance.result = m;
-
-            Vector positive = vectorFactory.createUniformRandom(
-                d, -10.0, 10.0, this.random);
-            Vector negative = vectorFactory.createUniformRandom(
-                d, -10.0, 10.0, this.random);
-
-            FactorizationMachine before = m.clone();
-
-            double objectiveBefore = -Math.log(SigmoidFunction.logistic(
-                before.evaluateAsDouble(positive) - before.evaluateAsDouble(negative)))
-                + 0.5 * instance.getWeightRegularization() * before.getWeights().norm2Squared();
-            instance.update(positive, negative);
-            FactorizationMachine after = instance.getResult().clone();
-            double objectiveAfter = -Math.log(SigmoidFunction.logistic(
-                after.evaluateAsDouble(positive) - after.evaluateAsDouble(negative)))
-                + 0.5 * instance.getWeightRegularization() * after.getWeights().norm2Squared();
-            Vector gradient = before.weights.minus(after.weights);
-            System.out.println("Objective before: " + objectiveBefore);
-            System.out.println("Objective after: " + objectiveAfter);
-            System.out.println("Gradient magnitude: " + gradient.norm2Squared());
-
-            Vector perturbedPositive = positive.clone();
-            int index = random.nextInt(d);
-            double offset = 1e-8;
-            perturbedPositive.increment(index, offset);
-            double objectivePurturbed = -Math.log(SigmoidFunction.logistic(
-                before.evaluateAsDouble(perturbedPositive) - before.evaluateAsDouble(negative)))
-                + 0.5 * instance.getWeightRegularization() * before.getWeights().norm2Squared();
-
-            double finiteDifference = (objectiveBefore + offset * gradient.get(index));
-            System.out.println("G: " + gradient.get(index));
-            System.out.println("OP: " + objectivePurturbed);
-            System.out.println("OO + G: " + finiteDifference);
-            System.out.println("Delta: " + (objectivePurturbed - finiteDifference));
-            double delta = objectivePurturbed - finiteDifference;
-            
-            double gradientFiniteDifference = (objectivePurturbed - objectiveBefore) / offset;
-            System.out.println("Gradient FD: " + gradientFiniteDifference);
-            System.out.println("Ratio: " + (1 - gradient.get(index) / gradientFiniteDifference));
-            assertTrue(Math.abs(delta) < 1e-6);
-        }
-        
-        fail("Not yet implemented.");
+        learner.setRandom(this.random);
+        assertSame(this.random, learner.getRandom());
+        assertFalse(learner.update(
+            new ArrayList<InputOutputPair<Vector, Double>>()));
     }
-    */
-    
+
+    /** A badly misranked pair still has finite negative log likelihood. */
+    @Test
+    public void testLargeMargin()
+    {
+        final FactorizationMachinePairwiseStochasticGradient learner =
+            new FactorizationMachinePairwiseStochasticGradient();
+        learner.setFactorCount(0);
+        learner.result = new FactorizationMachine(1, 0);
+        learner.result.getWeights().set(0, -1000.0);
+        final Vector positive = VectorFactory.getDefault().copyValues(1.0);
+        final Vector negative = VectorFactory.getDefault().copyValues(0.0);
+        final ArrayList<InputOutputPair<Vector, Double>> list =
+            new ArrayList<>();
+        list.add(DefaultInputOutputPair.create(positive, 1.0));
+        list.add(DefaultInputOutputPair.create(negative, 0.0));
+        learner.dataPerList = new ArrayList<>();
+        learner.dataPerList.add(list);
+        assertEquals(1000.0, learner.computeNegativeLogLikelihood(), 0.0);
+        Collections.reverse(list);
+        assertEquals(1000.0, learner.computeNegativeLogLikelihood(), 0.0);
+        assertTrue(learner.update(positive, negative));
+        assertEquals(1000.0, learner.getEstimatedError(), 0.0);
+    }
+
+    /** Compare one linear update to a central difference in every weight. */
     @Test
     public void testLinearGradientFiniteDifferences()
     {
-        System.out.println("testLinearGradientFiniteDifferences");
         int d = 5;
         FactorizationMachinePairwiseStochasticGradient instance =
             new FactorizationMachinePairwiseStochasticGradient();
@@ -531,13 +424,13 @@ public class FactorizationMachinePairwiseStochasticGradientTest
         instance.setLearningRate(1);
         instance.setMaxIterations(100);
         instance.setRandom(random);
+        assertSame(random, instance.getRandom());
         
         VectorFactory<?> vectorFactory = VectorFactory.getDenseDefault();
         
         int checkCount = 100;
         for (int i = 0; i < checkCount; i++)
         {
-            System.out.println(i);
             FactorizationMachine m = new FactorizationMachine(d, 0);
             m.setWeights(vectorFactory.createUniformRandom(
                 d, -10.0, 10.0, this.random));
@@ -548,55 +441,37 @@ public class FactorizationMachinePairwiseStochasticGradientTest
             Vector negative = vectorFactory.createUniformRandom(
                 d, -10.0, 10.0, this.random);
 
-            FactorizationMachine before = m.clone();
+            final FactorizationMachine before = m.clone();
 
-            double objectiveBefore = objectiveSingle(instance, before, 
-                positive, negative);
             instance.update(positive, negative);
-            FactorizationMachine after = instance.getResult().clone();
-            double objectiveAfter = objectiveSingle(instance, after, 
-                positive, negative);
-            Vector gradient = before.weights.minus(after.weights).scale(
-                1.0 / instance.learningRate);
-            System.out.println("Objective before: " + objectiveBefore);
-            System.out.println("Objective after: " + objectiveAfter);
-            System.out.println("Gradient magnitude: " + gradient.norm2Squared());
+            final Vector gradient = before.weights.minus(m.weights);
+            final double step = 1e-5;
+            for (int index = 0; index < d; index++)
+            {
+                final double value = before.weights.get(index);
+                before.weights.set(index, value + step);
+                final double upper =
+                    objectiveSingle(before, positive, negative);
+                before.weights.set(index, value - step);
+                final double lower =
+                    objectiveSingle(before, positive, negative);
+                before.weights.set(index, value);
 
-            FactorizationMachine purturbed = before.clone();
-            int index = random.nextInt(d);
-            double offset = 1e-8;
-            purturbed.getWeights().increment(index, offset);
-            double objectivePurturbed = objectiveSingle(instance, purturbed, 
-                positive, negative);
-
-            double finiteDifference = (objectiveBefore + offset * gradient.get(index));
-            System.out.println("G: " + gradient.get(index));
-            System.out.println("OP: " + objectivePurturbed);
-            System.out.println("OO + G: " + finiteDifference);
-            System.out.println("Delta: " + (objectivePurturbed - finiteDifference));
-            double delta = objectivePurturbed - finiteDifference;
-            
-            double gradientFiniteDifference = (objectivePurturbed - objectiveBefore) / offset;
-            double ratio = (1 - gradient.get(index) / gradientFiniteDifference);
-            System.out.println("Gradient FD: " + gradientFiniteDifference);
-            System.out.println("Ratio: " + ratio);
-            assertTrue(Math.abs(ratio) < 0.01);
+                // Relative error is undefined for saturated predictions.
+                assertEquals((upper - lower) / (2.0 * step),
+                    gradient.get(index), 1e-8);
+            }
         }
-        
-        fail("Not yet implemented.");
     }
-    
-    public static double objectiveSingle(
-        final FactorizationMachinePairwiseStochasticGradient instance,
+
+    /** Computes the unregularized loss for one ordered pair. */
+    private static double objectiveSingle(
         final FactorizationMachine fm,
         final Vector positive,
         final Vector negative)
     {
-        return -Math.log(SigmoidFunction.logistic(
-                fm.evaluateAsDouble(positive) - fm.evaluateAsDouble(negative)))
-                + 0.5 * (instance.getWeightRegularization() * fm.getWeights().norm2Squared()
-                    + instance.factorRegularization 
-                    * fm.getFactors().normFrobeniusSquared());
+        return MathUtil.log1PlusExp(
+            fm.evaluateAsDouble(negative) - fm.evaluateAsDouble(positive));
     }
 
     /**

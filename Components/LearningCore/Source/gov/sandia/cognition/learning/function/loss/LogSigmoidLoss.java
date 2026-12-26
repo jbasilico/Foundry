@@ -10,7 +10,7 @@ package gov.sandia.cognition.learning.function.loss;
 
 import gov.sandia.cognition.annotation.PublicationReference;
 import gov.sandia.cognition.annotation.PublicationType;
-import gov.sandia.cognition.learning.function.scalar.SigmoidFunction;
+import gov.sandia.cognition.math.MathUtil;
 import gov.sandia.cognition.util.AbstractCloneableSerializable;
 
 /**
@@ -49,7 +49,7 @@ public class LogSigmoidLoss
         final double prediction,
         final double actual)
     {
-        return -Math.log(SigmoidFunction.logistic(prediction * actual));
+        return MathUtil.log1PlusExp(-prediction * actual);
     }
 
     @Override

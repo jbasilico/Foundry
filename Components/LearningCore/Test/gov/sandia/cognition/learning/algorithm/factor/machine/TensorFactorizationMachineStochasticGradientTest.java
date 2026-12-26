@@ -11,7 +11,9 @@ package gov.sandia.cognition.learning.algorithm.factor.machine;
 import gov.sandia.cognition.algorithm.IterativeAlgorithm;
 import gov.sandia.cognition.algorithm.event.AbstractIterativeAlgorithmListener;
 import gov.sandia.cognition.learning.data.DefaultInputOutputPair;
+import gov.sandia.cognition.learning.data.DefaultWeightedInputOutputPair;
 import gov.sandia.cognition.learning.data.InputOutputPair;
+import gov.sandia.cognition.learning.function.scalar.SigmoidFunction;
 import gov.sandia.cognition.learning.performance.MeanSquaredErrorEvaluator;
 import gov.sandia.cognition.math.matrix.MatrixFactory;
 import gov.sandia.cognition.math.matrix.Vector;
@@ -19,6 +21,7 @@ import gov.sandia.cognition.math.matrix.VectorFactory;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import org.junit.Test;
@@ -45,16 +48,6 @@ public class TensorFactorizationMachineStochasticGradientTest
         super();
     }
 
-    /**
-     * Test of constructors of class TensorFactorizationMachineStochasticGradient.
-     */
-    @Test
-    public void testConstructors()
-    {
-        fail("The test case is a prototype.");
-    }
-    
-    
     /**
      * Test of learn method, of class TensorFactorizationMachineStochasticGradient.
      */
@@ -270,80 +263,30 @@ actual.setWeights(null);
             new MeanSquaredErrorEvaluator<Vector>();
         System.out.println("RMSE: " + Math.sqrt(performance.evaluatePerformance(result, testData)));
         assertTrue(Math.sqrt(performance.evaluatePerformance(result, testData)) < 0.05);
-        
-        fail("The test case is a prototype.");
     }
 
-    /**
-     * Test of getResult method, of class TensorFactorizationMachineStochasticGradient.
-     */
+    /** The sigmoid derivative at zero must enter the update once. */
     @Test
-    public void testGetResult()
+    public void testActivatedUpdate()
     {
-        fail("The test case is a prototype.");
+        final TensorFactorizationMachineStochasticGradient learner =
+            new TensorFactorizationMachineStochasticGradient(
+                new int[] {1}, 0.5, 0.0, new double[] {0.0}, 1.0,
+                new double[] {0.0}, 1, this.random);
+        assertSame(this.random, learner.getRandom());
+        assertNull(learner.getResult());
+        learner.setActivationFunction(new SigmoidFunction());
+        final Vector input = VectorFactory.getDefault().createVector(1);
+        final TensorFactorizationMachine model = learner.learn(
+            Collections.singletonList(DefaultWeightedInputOutputPair.create(
+                input, 1.0, 2.0)));
+        assertSame(model, learner.getResult());
+        assertEquals(0.25, model.getBias(), 0.0);
+        assertEquals(0.25, learner.getTotalChange(), 0.0);
+        assertEquals(0.25, learner.getTotalError(), 0.0);
+        assertEquals(0.03125, learner.getRegularizationPenalty(), 0.0);
+        assertEquals(0.140625, learner.getObjective(), 0.0);
+        assertEquals(learner.getObjective(),
+            learner.getPerformance().getValue().doubleValue(), 0.0);
     }
-
-    /**
-     * Test of getTotalChange method, of class TensorFactorizationMachineStochasticGradient.
-     */
-    @Test
-    public void testGetTotalChange()
-    {
-        fail("The test case is a prototype.");
-    }
-
-    /**
-     * Test of getTotalError method, of class TensorFactorizationMachineStochasticGradient.
-     */
-    @Test
-    public void testGetTotalError()
-    {
-        fail("The test case is a prototype.");
-    }
-
-    /**
-     * Test of getRegularizationPenalty method, of class TensorFactorizationMachineStochasticGradient.
-     */
-    @Test
-    public void testGetRegularizationPenalty()
-    {
-        fail("The test case is a prototype.");
-    }
-
-    /**
-     * Test of getObjective method, of class TensorFactorizationMachineStochasticGradient.
-     */
-    @Test
-    public void testGetObjective()
-    {
-        fail("The test case is a prototype.");
-    }
-
-    /**
-     * Test of getPerformance method, of class TensorFactorizationMachineStochasticGradient.
-     */
-    @Test
-    public void testGetPerformance()
-    {
-        fail("The test case is a prototype.");
-    }
-
-    /**
-     * Test of getRandom method, of class TensorFactorizationMachineStochasticGradient.
-     */
-    @Test
-    public void testGetRandom()
-    {
-        this.testSetRandom();
-    }
-
-    /**
-     * Test of setRandom method, of class TensorFactorizationMachineStochasticGradient.
-     */
-    @Test
-    public void testSetRandom()
-    {
-        fail("The test case is a prototype.");
-    }
-    
 }

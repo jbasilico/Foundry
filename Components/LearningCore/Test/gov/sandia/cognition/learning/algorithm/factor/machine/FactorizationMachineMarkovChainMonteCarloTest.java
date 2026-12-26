@@ -5,9 +5,6 @@
 
 package gov.sandia.cognition.learning.algorithm.factor.machine;
 
-import gov.sandia.cognition.learning.algorithm.factor.machine.FactorizationMachineMarkovChainMonteCarlo;
-import gov.sandia.cognition.learning.algorithm.factor.machine.FactorizationMachineAlternatingLeastSquares;
-import gov.sandia.cognition.learning.algorithm.factor.machine.FactorizationMachine;
 import gov.sandia.cognition.algorithm.IterativeAlgorithm;
 import gov.sandia.cognition.algorithm.event.AbstractIterativeAlgorithmListener;
 import gov.sandia.cognition.learning.data.DefaultInputOutputPair;
@@ -16,7 +13,6 @@ import gov.sandia.cognition.learning.performance.MeanSquaredErrorEvaluator;
 import gov.sandia.cognition.math.matrix.MatrixFactory;
 import gov.sandia.cognition.math.matrix.Vector;
 import gov.sandia.cognition.math.matrix.VectorFactory;
-import gov.sandia.cognition.util.NamedValue;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.util.ArrayList;
@@ -45,18 +41,19 @@ public class FactorizationMachineMarkovChainMonteCarloTest
     }
     
     /**
-     * Test of constructors, of class FactorizationMachineAlternatingLeastSquares.
+     * Test of constructors, of class FactorizationMachineMarkovChainMonteCarlo.
      */
     @Test
     public void testConstructors()
     {
-        FactorizationMachineAlternatingLeastSquares instance =
-            new FactorizationMachineAlternatingLeastSquares();
-        fail("The test case is a prototype.");
+        FactorizationMachineMarkovChainMonteCarlo instance =
+            new FactorizationMachineMarkovChainMonteCarlo();
+        assertNull(instance.getSample());
+        assertNull(instance.getResult());
     }
 
     /**
-     * Test of learn method, of class FactorizationMachineAlternatingLeastSquares.
+     * Test of learn method, of class FactorizationMachineMarkovChainMonteCarlo.
      */
     @Test
     public void testLearn()
@@ -105,6 +102,7 @@ public class FactorizationMachineMarkovChainMonteCarloTest
         instance.setWeightsEnabled(useWeights);
         instance.setBiasEnabled(useBias);
         instance.setRandom(random);
+        assertSame(random, instance.getRandom());
 //        instance.addIterativeAlgorithmListener(new IterationMeasurablePerformanceReporter());
 // TODO: Part of this may be good as a general class (printing validation metrics).
         instance.addIterativeAlgorithmListener(new AbstractIterativeAlgorithmListener()
@@ -145,7 +143,6 @@ public class FactorizationMachineMarkovChainMonteCarloTest
         MeanSquaredErrorEvaluator<Vector> performance = new MeanSquaredErrorEvaluator<>();
         System.out.println("RMSE: " + Math.sqrt(performance.evaluatePerformance(result, testData)));
         assertTrue(Math.sqrt(performance.evaluatePerformance(result, testData)) < 0.05);
-        fail("The test case is a prototype.");
     }
     
     /**
@@ -157,10 +154,7 @@ public class FactorizationMachineMarkovChainMonteCarloTest
         System.out.println("getPerformance");
         FactorizationMachineMarkovChainMonteCarlo instance =
             new FactorizationMachineMarkovChainMonteCarlo();
-        NamedValue<?> expResult = null;
-        NamedValue<?> result = instance.getPerformance();
-        assertEquals(expResult, result);
-        fail("The test case is a prototype.");
+        assertNull(instance.getPerformance());
     }
     
 }

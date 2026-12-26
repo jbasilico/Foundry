@@ -108,7 +108,20 @@ public class TensorFactorizationMachineStochasticGradient
     
 // TODO: Default constructor.
     
-// TODO: Document this.
+    /**
+     * Creates a learner. Each per-way array starts with two-way
+     * interactions and has one entry for each successive order.
+     *
+     * @param factorCountPerWay Number of factors for each order.
+     * @param biasRegularization Penalty coefficient for the bias.
+     * @param weightRegularization Penalty coefficient for linear weights.
+     * @param regularizationPerWay Penalty coefficients for the factors.
+     * @param learningRate Step size before example weighting.
+     * @param seedScalePerWay Initial factor standard deviations.
+     * @param maxIterations Maximum number of passes. Must be positive.
+     * @param random Random generator for factor initialization.
+     * @since 4.1.0
+     */
     public TensorFactorizationMachineStochasticGradient(
         final int[] factorCountPerWay,
         final double biasRegularization,
@@ -249,7 +262,9 @@ public class TensorFactorizationMachineStochasticGradient
         // Compute the step size for this example.
         final double stepSize = this.learningRate * weight;
         
-        final Vector delta = this.result.computeParameterGradient(input);
+        // The multiplier already includes the activation derivative.
+        final Vector delta =
+            this.result.computeParameterGradientWithoutActivation(input);
         delta.scaleEquals(-stepSize * multiplier);
         delta.scaledPlusEquals(-stepSize, 
             this.result.getActiveParameterVector(input).dotTimes(
@@ -257,7 +272,7 @@ public class TensorFactorizationMachineStochasticGradient
         this.result.incrementParameterVector(delta);
         
         this.totalChange += delta.norm1();
-        this.totalError += loss;
+        this.totalError += weight * loss;
     }
 
     @Override
@@ -284,10 +299,10 @@ public class TensorFactorizationMachineStochasticGradient
     }
     
     /**
-     * Gets the total squared error from the current iteration.
+     * Gets the weighted sum of losses from the current iteration.
      * 
      * @return 
-     *      The total squared error.
+     *      The weighted sum of losses.
      */
     public double getTotalError()
     {
@@ -309,15 +324,15 @@ public class TensorFactorizationMachineStochasticGradient
     }
     
     /**
-     * Gets the total objective, which is the mean squared error plus the 
-     * regularization terms.
+     * Gets the weighted mean loss at the time of each update plus half
+     * the regularization penalty at the end of the iteration.
      * 
      * @return 
      *      The value of the optimization objective.
      */
     public double getObjective()
     {
-        return 0.5 * this.getTotalError() / this.weightSum
+        return this.getTotalError() / this.weightSum
             + 0.5 * this.getRegularizationPenalty();
     }
     
@@ -391,7 +406,7 @@ public class TensorFactorizationMachineStochasticGradient
     }
 
     /**
-     * Gets the loss function to optimize.
+     * Sets the loss function to optimize.
      * 
      * @param   lossFunction 
      *      The loss function. Cannot be null.

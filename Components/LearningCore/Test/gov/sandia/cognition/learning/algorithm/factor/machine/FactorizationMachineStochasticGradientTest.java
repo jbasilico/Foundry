@@ -12,6 +12,7 @@ import gov.sandia.cognition.algorithm.IterativeAlgorithm;
 import gov.sandia.cognition.algorithm.event.AbstractIterativeAlgorithmListener;
 import gov.sandia.cognition.learning.data.DatasetUtil;
 import gov.sandia.cognition.learning.data.DefaultInputOutputPair;
+import gov.sandia.cognition.learning.data.DefaultWeightedInputOutputPair;
 import gov.sandia.cognition.learning.data.InputOutputPair;
 import gov.sandia.cognition.learning.function.scalar.ClipFunction;
 import gov.sandia.cognition.learning.performance.MeanSquaredErrorEvaluator;
@@ -22,6 +23,7 @@ import gov.sandia.cognition.math.matrix.VectorFactory;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import org.junit.Test;
@@ -79,7 +81,7 @@ public class FactorizationMachineStochasticGradientTest
         factorRegularization = 555.55;
         seedScale = 0.6;
         maxIterations = 777;
-        Random random = new Random();
+        Random random = this.random;
         instance = new FactorizationMachineStochasticGradient(factorCount,
             learningRate, biasRegularization, weightRegularization, factorRegularization,
             seedScale, maxIterations, random);
@@ -279,6 +281,7 @@ public class FactorizationMachineStochasticGradientTest
         instance.setLearningRate(0.00005);
         instance.setMaxIterations(1000);
         instance.setRandom(random);
+        assertSame(random, instance.getRandom());
         instance.setActivationFunction(new ClipFunction(
             Math.min(DatasetUtil.findMinOutput(trainData), DatasetUtil.findMinOutput(testData)),
             Math.max(DatasetUtil.findMaxOutput(trainData), DatasetUtil.findMaxOutput(testData))));
@@ -377,4 +380,21 @@ public class FactorizationMachineStochasticGradientTest
         }
     }
     
+
+    /** Weighting a single example leaves its mean loss unchanged. */
+    @Test
+    public void testWeightedObjective()
+    {
+        final FactorizationMachineStochasticGradient learner =
+            new FactorizationMachineStochasticGradient();
+        learner.setRandom(this.random);
+        assertSame(this.random, learner.getRandom());
+        learner.setFactorCount(0);
+        learner.setMaxIterations(1);
+        final Vector input = VectorFactory.getDefault().createVector(1);
+        learner.learn(Collections.singletonList(
+            DefaultWeightedInputOutputPair.create(input, 2.0, 3.0)));
+        assertEquals(6.0, learner.getTotalError(), 0.0);
+        assertEquals(2.0, learner.getObjective(), 0.0);
+    }
 }

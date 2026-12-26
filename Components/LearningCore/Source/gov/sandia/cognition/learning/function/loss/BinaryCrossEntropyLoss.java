@@ -13,9 +13,10 @@ import gov.sandia.cognition.util.AbstractCloneableSerializable;
 /**
  * Implements the binary cross entropy loss function for binary categorization.
  * This is also known as the negative log-likelihood for logistic regression.
- * It is defines as l(z, y) = -(y log (z) + (1 - y) log (1 - z)). Here y is 
+ * It is defined as l(z, y) = -(y log z + (1 - y) log (1 - z)). Here y is
  * expected to be 1 or 0 for the positive and negative categories. Likewise,
- * z is expected to be between 0 and 1.
+ * z is a probability in [0, 1]. At a correct endpoint the loss is zero
+ * and the derivative is the one-sided derivative.
  * 
  * @author  Justin Basilico
  * @since   3.4.3
@@ -26,7 +27,8 @@ public class BinaryCrossEntropyLoss
 {
 
     /** An instance of this class. */
-    private static BinaryCrossEntropyLoss INSTANCE = new BinaryCrossEntropyLoss();
+    private static final BinaryCrossEntropyLoss INSTANCE =
+        new BinaryCrossEntropyLoss();
     
     /**
      * Creates a new {@link BinaryCrossEntropyLoss}.
@@ -41,7 +43,20 @@ public class BinaryCrossEntropyLoss
         final double prediction,
         final double actual)
     {
-        return -(actual * Math.log(prediction) + (1.0 - actual) * Math.log(1.0 - prediction));
+        // Omit zero terms so correct predictions never multiply log(0).
+        if (actual == 0.0)
+        {
+            return -Math.log1p(-prediction);
+        }
+        else if (actual == 1.0)
+        {
+            return -Math.log(prediction);
+        }
+        else
+        {
+            return -actual * Math.log(prediction)
+                - (1.0 - actual) * Math.log1p(-prediction);
+        }
     }
 
     @Override
@@ -49,7 +64,19 @@ public class BinaryCrossEntropyLoss
         final double prediction,
         final double actual)
     {
-        return (actual - prediction) / ((1.0 - prediction) * prediction);
+        // Cancel common factors before evaluating at the endpoints.
+        if (actual == 0.0)
+        {
+            return 1.0 / (1.0 - prediction);
+        }
+        else if (actual == 1.0)
+        {
+            return -1.0 / prediction;
+        }
+        else
+        {
+            return (prediction - actual) / ((1.0 - prediction) * prediction);
+        }
     }
 
     @Override

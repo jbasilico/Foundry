@@ -1,6 +1,11 @@
 This file contains the change log for the Cognitive Foundry.
 
 Changes since last release:
+  * Learning:
+    * Corrected prediction losses and their derivatives.
+    * Fixed weighted factorization machine objectives and tensor SGD updates.
+    * Fixed pairwise ranking for empty lists and large score differences.
+    * Fixed access to the MCMC result before learning.
 
 Release 3.4.2 (2015-10-30):
   * General:

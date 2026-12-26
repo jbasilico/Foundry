@@ -1,5 +1,5 @@
 /*
- * File:            SigmoidLoss.java
+ * File:            PoissonLoss.java
  * Authors:         Justin Basilico
  * Project:         Cognitive Foundry
  * 
@@ -12,7 +12,8 @@ import gov.sandia.cognition.util.AbstractCloneableSerializable;
 
 /**
  * Implements the loss function for Poisson regression. It is
- * defined as l(z, y) = z - y log z.
+ * defined as l(z, y) = z - y log z for predicted mean z and count y.
+ * At zero count the loss is z, including at zero mean.
  * 
  * @author  Justin Basilico
  * @since   3.4.3
@@ -38,7 +39,8 @@ public class PoissonLoss
         final double prediction,
         final double actual)
     {
-        return prediction - actual * Math.log(prediction);
+        return actual == 0.0 ? prediction
+            : prediction - actual * Math.log(prediction);
     }
 
     @Override
@@ -46,7 +48,7 @@ public class PoissonLoss
         final double prediction,
         final double actual)
     {
-        return prediction - actual;
+        return actual == 0.0 ? 1.0 : 1.0 - actual / prediction;
     }
 
     

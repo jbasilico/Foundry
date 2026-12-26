@@ -21,7 +21,7 @@ import static gov.sandia.cognition.learning.algorithm.factor.machine.AbstractFac
 import static gov.sandia.cognition.learning.algorithm.factor.machine.AbstractFactorizationMachineLearner.DEFAULT_WEIGHT_REGULARIZATION;
 import gov.sandia.cognition.learning.data.DatasetUtil;
 import gov.sandia.cognition.learning.data.InputOutputPair;
-import gov.sandia.cognition.learning.function.scalar.SigmoidFunction;
+import gov.sandia.cognition.learning.function.loss.LogSigmoidLoss;
 import gov.sandia.cognition.math.matrix.Matrix;
 import gov.sandia.cognition.math.matrix.TwoVectorEntry;
 import gov.sandia.cognition.math.matrix.Vector;
@@ -156,7 +156,7 @@ public class FactorizationMachinePairwiseStochasticGradient
         this.totalError = 0.0;
         this.totalChange = 0.0;
         
-        // Sample a random list.
+        // Sample one pair per list.
         for (List<? extends InputOutputPair<? extends Vector, Double>> list
             : this.dataPerList)
         {
@@ -183,6 +183,12 @@ public class FactorizationMachinePairwiseStochasticGradient
     {        
         final int listSize = list.size();
         
+        if (listSize < 2)
+        {
+            // No pair can be formed.
+            return false;
+        }
+
         // Sample a random point in the list.
         final InputOutputPair<? extends Vector, Double> first = 
             list.get(this.random.nextInt(listSize));
@@ -230,28 +236,15 @@ public class FactorizationMachinePairwiseStochasticGradient
         final double positiveScore = this.result.evaluate(positive);
         final double negativeScore = this.result.evaluate(negative);
         final double difference = positiveScore - negativeScore;
-// TODO: Remove this debugging.
-/*        
-double beforeNLL = -Math.log(SigmoidFunction.logistic(difference));
-double beforeRegularization = this.getRegularizationPenalty();
-double beforeObjective = beforeNLL
-    + 0.5 * beforeRegularization;
- */
-        // This term is derivative of the negative log-likelihood of the term.
-        // When we try to maximize the log-likelihood ln(s(x)) = s(-x)
-        // Here we use the identity that: s(x) = e^-x / (1 + e^-x).
-        // However, given that we are using gradient descent, we are actually
-        // minimizing the objective, which is -ln(s(x)) = -s(-x).
-        final double error = -SigmoidFunction.logistic(-difference);
-        
+        final LogSigmoidLoss loss = LogSigmoidLoss.getInstance();
+        final double error = loss.differentiate(difference, true);
         if (error == 0.0)
         {
             // Nothing to update.
             return false;
         }
         
-        final double nll = -Math.log(SigmoidFunction.logistic(difference));
-        this.totalError += nll;
+        this.totalError += loss.evaluate(difference, true);
 
         final double stepSize = this.learningRate;
         // No need to update bias for ranking since it cancels out.
@@ -335,19 +328,6 @@ double beforeObjective = beforeNLL
             
             this.result.setFactors(factors);
         }
-// TODO: Remove this debugging.
-/*
-double afterNLL = -Math.log(SigmoidFunction.logistic(
-            this.result.evaluate(positive) - this.result.evaluate(negative)));
-double afterRegularization = this.getRegularizationPenalty();
-                double afterObjective = afterNLL
-                    + 0.5 * afterRegularization;
-if (afterObjective >= beforeObjective) { 
-System.out.println("Before: " + beforeObjective + " After: " + afterObjective + " Difference " + (beforeObjective - afterObjective)
-        + " BR " + beforeRegularization + " AR " + afterRegularization
-        + " BNLL " + beforeNLL + " ANLL " + afterNLL);
-}
- */
         return true;
     }
         
@@ -369,6 +349,7 @@ System.out.println("Before: " + beforeObjective + " After: " + afterObjective + 
      */
     public double computeNegativeLogLikelihood()
     {   
+        final LogSigmoidLoss loss = LogSigmoidLoss.getInstance();
         double sum = 0;
         long pairCount = 0;   
         for (ArrayList<? extends InputOutputPair<? extends Vector, Double>> list
@@ -402,13 +383,13 @@ System.out.println("Before: " + beforeObjective + " After: " + afterObjective + 
                     if (labelI > labelJ)
                     {
                         // Here is i preferred to j.
-                        sum += Math.log(SigmoidFunction.logistic(scoreI - scoreJ));
+                        sum += loss.evaluate(scoreI - scoreJ, true);
                         pairCount++;
                     }
                     else if (labelI < labelJ)
                     {
                         // Here j is preferred to i.
-                        sum += Math.log(SigmoidFunction.logistic(scoreJ - scoreI));
+                        sum += loss.evaluate(scoreJ - scoreI, true);
                         pairCount++;
                     }
                     // else - Equal labels.
@@ -416,7 +397,7 @@ System.out.println("Before: " + beforeObjective + " After: " + afterObjective + 
             }
         }
         
-        return -sum / pairCount;
+        return sum / pairCount;
     }
 
     

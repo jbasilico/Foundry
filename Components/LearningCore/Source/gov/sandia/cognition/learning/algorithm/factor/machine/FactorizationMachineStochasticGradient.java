@@ -265,7 +265,7 @@ public class FactorizationMachineStochasticGradient
             }
         }
         
-        this.totalError += loss;
+        this.totalError += weight * loss;
     }
 
     @Override
@@ -286,10 +286,10 @@ public class FactorizationMachineStochasticGradient
     }
     
     /**
-     * Gets the total squared error from the current iteration.
+     * Gets the weighted sum of losses from the current iteration.
      * 
      * @return 
-     *      The total squared error.
+     *      The weighted sum of losses.
      */
     public double getTotalError()
     {
@@ -325,8 +325,8 @@ public class FactorizationMachineStochasticGradient
     }
 
     /**
-     * Gets the total objective, which is the mean squared error plus the 
-     * regularization terms.
+     * Gets the weighted mean loss at the time of each update plus half
+     * the regularization penalty at the end of the iteration.
      * 
      * @return 
      *      The value of the optimization objective.
@@ -380,7 +380,7 @@ public class FactorizationMachineStochasticGradient
     }
 
     /**
-     * Gets the loss function to optimize.
+     * Sets the loss function to optimize.
      * 
      * @param   lossFunction 
      *      The loss function. Cannot be null.

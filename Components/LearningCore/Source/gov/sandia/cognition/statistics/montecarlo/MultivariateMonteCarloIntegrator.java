@@ -129,7 +129,7 @@ public class MultivariateMonteCarloIntegrator
     {
         ArgumentChecker.assertSizeAtLeast("samples", samples.size(), 2);
         final Pair<Vector, Matrix> meanAndCovariance =
-            MultivariateStatisticsUtil.computeMeanAndCovariance(samples);
+            MultivariateStatisticsUtil.computeMeanAndSampleCovariance(samples);
         final Matrix covariance = meanAndCovariance.getSecond();
         covariance.incrementDiagonal(DEFAULT_VARIANCE);
         return new MultivariateGaussian.PDF(

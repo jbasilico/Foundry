@@ -750,13 +750,10 @@ public class MultivariateGaussian
             final int N = data.size();
             ArgumentChecker.assertSizeAtLeast("data", N, 2);
             Pair<Vector, Matrix> mle
-                = MultivariateStatisticsUtil.computeMeanAndCovariance(data);
+                = MultivariateStatisticsUtil.computeMeanAndPopulationCovariance(
+                    data);
             Vector mean = mle.getFirst();
             Matrix covariance = mle.getSecond();
-
-            // The covariance is divided by n - 1, but the maximum likelihood
-            // estimate is divided by n.
-            covariance.scaleEquals((N - 1.0) / N);
 
             // Add "defaultCovariance" to the diagonal entries
             if (defaultCovariance != 0.0)

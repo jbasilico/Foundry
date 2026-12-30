@@ -271,7 +271,7 @@ public class KolmogorovSmirnovConfidence
 
         // First, fit a Gaussian with the mean and sample variance of the data
         final Pair<Double, Double> meanAndVariance =
-            UnivariateStatisticsUtil.computeMeanAndVariance(data);
+            UnivariateStatisticsUtil.computeMeanAndSampleVariance(data);
         UnivariateGaussian.CDF cdf = new UnivariateGaussian.CDF(
             meanAndVariance.getFirst(), meanAndVariance.getSecond());
 

@@ -923,16 +923,9 @@ public class UnivariateGaussian
             final double defaultVariance )
         {
             Pair<Double,Double> mle =
-                UnivariateStatisticsUtil.computeMeanAndVariance(data);
+                UnivariateStatisticsUtil.computeMeanAndPopulationVariance(data);
             double mean = mle.getFirst();
             double variance = mle.getSecond();
-            final int count = data.size();
-            if (count > 0)
-            {
-                // The variance is divided by n - 1, but the maximum likelihood
-                // estimate is divided by n.
-                variance *= (count - 1.0) / count;
-            }
             variance += defaultVariance;
             return new UnivariateGaussian.PDF( mean, variance );
         }

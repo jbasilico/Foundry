@@ -77,9 +77,9 @@ public class GaussianConfidence
         Collection<? extends Number> data2 )
     {
         final Pair<Double, Double> meanAndVariance1 =
-            UnivariateStatisticsUtil.computeMeanAndVariance( data1 );
+            UnivariateStatisticsUtil.computeMeanAndSampleVariance( data1 );
         final Pair<Double, Double> meanAndVariance2 =
-            UnivariateStatisticsUtil.computeMeanAndVariance( data2 );
+            UnivariateStatisticsUtil.computeMeanAndSampleVariance( data2 );
 
         double numerator = Math.abs(
             meanAndVariance1.getFirst() - meanAndVariance2.getFirst() );
@@ -113,7 +113,7 @@ public class GaussianConfidence
     {
 
         Pair<Double,Double> result =
-            UnivariateStatisticsUtil.computeMeanAndVariance(data1);
+            UnivariateStatisticsUtil.computeMeanAndSampleVariance(data1);
         double mean = result.getFirst();
         double variance = result.getSecond();
 
@@ -148,7 +148,7 @@ public class GaussianConfidence
         double confidence )
     {
         final Pair<Double, Double> meanAndVariance =
-            UnivariateStatisticsUtil.computeMeanAndVariance( data );
+            UnivariateStatisticsUtil.computeMeanAndSampleVariance( data );
         final double variance = meanAndVariance.getSecond()
             + UnivariateGaussian.MaximumLikelihoodEstimator.DEFAULT_VARIANCE;
 

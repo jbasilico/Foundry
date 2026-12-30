@@ -83,7 +83,7 @@ public class UnivariateMonteCarloIntegrator
         Collection<? extends Double> samples)
     {
         final Pair<Double, Double> meanAndVariance =
-            UnivariateStatisticsUtil.computeMeanAndVariance(samples);
+            UnivariateStatisticsUtil.computeMeanAndSampleVariance(samples);
         final double variance = meanAndVariance.getSecond() + DEFAULT_VARIANCE;
         return new UnivariateGaussian.PDF(
             meanAndVariance.getFirst(), variance / samples.size() );

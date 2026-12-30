@@ -97,9 +97,9 @@ public class MultivariateGaussianTest
 
         Vector3 expectedMean = new Vector3( 0.0, 0.0, 0.1 );
 
-        Vector3 covarianceColumn1 = new Vector3( 0.5, 0.0, 0.0 );
-        Vector3 covarianceColumn2 = new Vector3( 0.0, 0.005, -0.0025 );
-        Vector3 covarianceColumn3 = new Vector3( 0.0, -0.0025, 0.02 );
+        Vector3 covarianceColumn1 = new Vector3( 0.4, 0.0, 0.0 );
+        Vector3 covarianceColumn2 = new Vector3( 0.0, 0.004, -0.002 );
+        Vector3 covarianceColumn3 = new Vector3( 0.0, -0.002, 0.016 );
 
         Matrix expectedCovariance = MatrixFactory.getDefault().copyColumnVectors(
             covarianceColumn1, covarianceColumn2, covarianceColumn3 );
@@ -508,7 +508,10 @@ public class MultivariateGaussianTest
         System.out.println( "Batch :  " + batch );
 
         assertTrue( batch.getMean().equals( result.getMean(), TOLERANCE ) );
-        assertTrue( batch.getCovariance().equals( result.getCovariance(), TOLERANCE ) );
+        // The batch estimate divides by n and the incremental one by n - 1.
+        final double count = samples.size();
+        assertTrue( batch.getCovariance().scale( count / (count - 1.0) ).equals(
+            result.getCovariance(), TOLERANCE ) );
 
         MultivariateGaussian.SufficientStatistic clone = ss.clone();
         assertEquals( ss.getCount(), clone.getCount() );
@@ -533,4 +536,32 @@ public class MultivariateGaussianTest
             MultivariateGaussian.WeightedMaximumLikelihoodEstimator.learn(
                 weighted, 0.1));
     }
+
+    /**
+     * Tests that the maximum likelihood estimators divide the covariance by n,
+     * and agree when the weights are equal.
+     */
+    public void testMaximumLikelihoodCovariance()
+    {
+        final VectorFactory<?> factory = VectorFactory.getDefault();
+        final ArrayList<Vector> data = new ArrayList<>();
+        data.add(factory.copyValues(1.0, 0.0));
+        data.add(factory.copyValues(3.0, 4.0));
+        final ArrayList<DefaultWeightedValue<Vector>> weighted =
+            new ArrayList<>();
+        for (Vector value : data)
+        {
+            weighted.add(new DefaultWeightedValue<>(value, 2.0));
+        }
+
+        final Matrix expected = MatrixFactory.getDefault().copyArray(
+            new double[][] {{1.0, 2.0}, {2.0, 4.0}});
+        assertTrue(expected.equals(
+            MultivariateGaussian.MaximumLikelihoodEstimator.learn(data, 0.0)
+                .getCovariance(), 1e-14));
+        assertTrue(expected.equals(
+            MultivariateGaussian.WeightedMaximumLikelihoodEstimator.learn(
+                weighted, 0.0).getCovariance(), 1e-14));
+    }
+
 }

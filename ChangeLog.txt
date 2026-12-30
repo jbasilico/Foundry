@@ -144,6 +144,7 @@ Changes since last release:
     * Added DefaultDataDistribution.remove.
     * Fixed Burrows and cosine delta categorizers changing when their learner is used again.
     * Fixed linear regression statistics accepting mismatched sample counts.
+    * Gaussian maximum likelihood estimators now divide the variance by n, not n - 1. VectorNaiveBayesCategorizer.BatchGaussianLearner does too.
     * Fixed the mixture model EM learners ignoring points far from every initial cluster.
     * Fixed the mixture model EM learners ignoring the prior weights and failing when every density underflows.
     * Fixed SamplingImportanceResamplingParticleFilter losing every particle after a very unlikely observation.

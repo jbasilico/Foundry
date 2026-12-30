@@ -223,7 +223,10 @@ public class BayesianUtil
                 predictiveDistribution.getConditionalDistribution(), observations ) );
         }
 
-        return UnivariateGaussian.MaximumLikelihoodEstimator.learn(deviances,0.0);
+        final Pair<Double, Double> meanAndVariance =
+            UnivariateStatisticsUtil.computeMeanAndVariance(deviances);
+        return new UnivariateGaussian(
+            meanAndVariance.getFirst(), meanAndVariance.getSecond());
 
     }
 

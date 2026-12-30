@@ -23,6 +23,8 @@ import gov.sandia.cognition.statistics.distribution.ChiSquareDistribution;
 import gov.sandia.cognition.statistics.distribution.MultivariateGaussian;
 import gov.sandia.cognition.util.DefaultWeightedValue;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import junit.framework.TestCase;
 import java.util.Random;
 
@@ -365,5 +367,24 @@ public class MultivariateMonteCarloIntegratorTest
 
     }
 
+    /**
+     * Tests that the covariances use the sample covariance, which divides by
+     * n - 1.
+     */
+    public void testSampleCovarianceKnownValues()
+    {
+        final Collection<Vector> samples = Arrays.asList(
+            VectorFactory.getDefault().copyValues(1.0, 0.0),
+            VectorFactory.getDefault().copyValues(3.0, 4.0));
+        final Matrix covariance = MatrixFactory.getDefault().copyArray(
+            new double[][] {{2.0, 4.0}, {4.0, 8.0}});
+        final MultivariateMonteCarloIntegrator instance =
+            MultivariateMonteCarloIntegrator.INSTANCE;
+        assertTrue(covariance.scale(0.5).equals(
+            instance.getMean(samples).getCovariance(), 1e-14));
+        assertTrue(covariance.equals(
+            instance.integrate(samples, (final Vector x) -> x)
+                .getCovariance(), 1e-14));
+    }
 
 }
